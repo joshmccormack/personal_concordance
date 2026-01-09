@@ -1,0 +1,386 @@
+.topic-view {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.topic-view.loading, .topic-view.error, .topic-view.not-found {
+  text-align: center;
+  padding: 40px 20px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.topic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e0e0e0;
+  gap: 20px;
+}
+
+.topic-info {
+  flex: 1;
+}
+
+.topic-name {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.8rem;
+}
+
+.topic-description {
+  color: #555;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+
+.topic-meta {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #777;
+}
+
+.private-badge {
+  background-color: #f44336;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.topic-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.close-button {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #7f8c8d;
+  padding: 5px 10px;
+}
+
+.close-button:hover {
+  color: #e74c3c;
+}
+
+.edit-button, .save-button, .copy-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.edit-button {
+  background-color: #ffc107;
+  color: #2c3e50;
+}
+
+.edit-button:hover {
+  background-color: #ffb300;
+}
+
+.save-button {
+  background-color: #4caf50;
+  color: white;
+}
+
+.save-button:hover {
+  background-color: #388e3c;
+}
+
+.save-button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.copy-button {
+  background-color: #2196f3;
+  color: white;
+}
+
+.copy-button:hover {
+  background-color: #0b7dda;
+}
+
+.copy-button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.cancel-button, .delete-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.cancel-button {
+  background-color: #f5f5f5;
+  color: #555;
+}
+
+.cancel-button:hover {
+  background-color: #e0e0e0;
+}
+
+.delete-button {
+  background-color: #f44336;
+  color: white;
+}
+
+.delete-button:hover {
+  background-color: #d32f2f;
+}
+
+.topic-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.topic-name-input {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.topic-description-input {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  resize: vertical;
+  min-height: 80px;
+}
+
+.privacy-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.copy-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.copy-modal-content {
+  background-color: white;
+  padding: 25px;
+  border-radius: 8px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.copy-modal-content h3 {
+  margin-top: 0;
+  color: #2c3e50;
+}
+
+.copy-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+  font-size: 0.95rem;
+}
+
+.copy-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.confirm-copy, .cancel-copy {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.confirm-copy {
+  background-color: #4caf50;
+  color: white;
+}
+
+.cancel-copy {
+  background-color: #f5f5f5;
+  color: #555;
+}
+
+.topic-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.topic-stats {
+  margin-bottom: 30px;
+}
+
+.topic-stats h3 {
+  color: #2c3e50;
+  margin-bottom: 15px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+}
+
+.stat-card {
+  background-color: #f5f5f5;
+  padding: 15px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  color: #4285F4;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  color: #777;
+  margin-top: 5px;
+}
+
+.topic-passages h3 {
+  color: #2c3e50;
+  margin-bottom: 15px;
+}
+
+.no-passages {
+  text-align: center;
+  padding: 20px;
+  color: #777;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+}
+
+.passages-list {
+  display: grid;
+  gap: 15px;
+}
+
+.passage-card {
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 15px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.passage-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-color: #4285F4;
+  background-color: white;
+}
+
+.passage-reference {
+  font-size: 0.9rem;
+  color: #777;
+  margin-bottom: 8px;
+}
+
+.passage-reference strong {
+  color: #2c3e50;
+}
+
+.passage-text-preview {
+  color: #555;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+.passage-meta {
+  font-size: 0.8rem;
+  color: #999;
+}
+
+.passage-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tag {
+  background-color: #e3f2fd;
+  color: #1976d2;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .topic-view {
+    padding: 10px;
+  }
+
+  .topic-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .topic-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 15px;
+  }
+
+  .copy-modal-content {
+    width: 95%;
+    padding: 20px;
+  }
+
+  .copy-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .confirm-copy, .cancel-copy {
+    width: 100%;
+  }
+}

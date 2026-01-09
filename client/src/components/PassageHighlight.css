@@ -1,0 +1,233 @@
+.passage-highlight-container {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.passage-text-highlightable {
+  background-color: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  border-left: 4px solid #4285F4;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  cursor: text;
+  user-select: text;
+  min-height: 100px;
+}
+
+.passage-text-highlightable:hover {
+  background-color: #f0f2f5;
+}
+
+/* Highlight styles */
+.highlight {
+  background-color: yellow;
+  padding: 2px 4px;
+  border-radius: 2px;
+  position: relative;
+}
+
+.highlight.yellow {
+  background-color: #fff9c4;
+}
+
+.highlight.green {
+  background-color: #c8e6c9;
+}
+
+.highlight.blue {
+  background-color: #bbdefb;
+}
+
+.highlight.pink {
+  background-color: #f8bbd0;
+}
+
+.highlight.orange {
+  background-color: #ffe0b2;
+}
+
+.highlight-toolbar {
+  position: absolute;
+  top: -50px;
+  right: 0;
+  background-color: white;
+  padding: 10px 15px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e0e0e0;
+  z-index: 100;
+  min-width: 300px;
+}
+
+.highlight-info {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.highlight-info p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.highlight-info strong {
+  color: #2c3e50;
+}
+
+.color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.color-options {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.color-button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+
+.color-button:hover {
+  transform: scale(1.1);
+}
+
+.color-button.active {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.3);
+}
+
+.color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: block;
+}
+
+.color-yellow .color-swatch {
+  background-color: #fff9c4;
+}
+
+.color-green .color-swatch {
+  background-color: #c8e6c9;
+}
+
+.color-blue .color-swatch {
+  background-color: #bbdefb;
+}
+
+.color-pink .color-swatch {
+  background-color: #f8bbd0;
+}
+
+.color-orange .color-swatch {
+  background-color: #ffe0b2;
+}
+
+.highlight-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.save-highlight, .cancel-highlight {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.save-highlight {
+  background-color: #4285F4;
+  color: white;
+}
+
+.save-highlight:hover {
+  background-color: #3367D6;
+}
+
+.save-highlight:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.cancel-highlight {
+  background-color: #f5f5f5;
+  color: #555;
+}
+
+.cancel-highlight:hover {
+  background-color: #e0e0e0;
+}
+
+.highlight-summary {
+  margin-top: 15px;
+  padding: 10px 15px;
+  background-color: #f5f5f5;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.highlight-summary p {
+  margin: 0;
+  color: #555;
+}
+
+.highlight-summary strong {
+  color: #2c3e50;
+}
+
+.remove-highlights {
+  background-color: #f44336;
+  color: white;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.remove-highlights:hover {
+  background-color: #d32f2f;
+}
+
+.remove-highlights:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .highlight-toolbar {
+    position: static;
+    margin-top: 15px;
+    min-width: auto;
+  }
+
+  .color-options {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 5px 0;
+  }
+}

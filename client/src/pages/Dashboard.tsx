@@ -1,0 +1,183 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { Passage, Topic, SearchResults } from '../types';
+import api from '../services/api';
+import { Link } from 'react-router-dom';
+import './Dashboard.css';
+
+const Dashboard: React.FC = () => {
+  const { user } = useAuth();
+  const [recentPassages, setRecentPassages] = useState<SearchResults<Passage> | null>(null);
+  const [recentTopics, setRecentTopics] = useState<SearchResults<Topic> | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        if (!user?._id) throw new Error('User not authenticated');
+        
+        // Fetch recent passages
+        const passagesResponse = await api.getUserPassages(user._id, 1, 6);
+        
+        // Fetch recent topics
+        const topicsResponse = await api.getUserTopics(user._id, 1, 6);
+        
+        if (passagesResponse.success && passagesResponse.data) {
+          setRecentPassages(passagesResponse.data);
+        }
+        
+        if (topicsResponse.success && topicsResponse.data) {
+          setRecentTopics(topicsResponse.data);
+        }
+        
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchDashboardData();
+  }, [user?._id]);
+
+  if (loading) {
+    return (
+      <div className="dashboard loading">
+        <div className="spinner"></div>
+        <p>Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="dashboard error">
+        <h3>Error</h3>
+        <p>{error}</p>
+        <button onClick={() => window.location.reload()}>Retry</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dashboard">
+      <div className="dashboard-header">
+        <h1>Welcome to Your Personal Concordance</h1>
+        <p className="dashboard-subtitle">
+          {user?.name ? `Hello, ${user.name}!` : `Hello, ${user?.username}!`}
+        </p>
+      </div>
+
+      <div className="dashboard-stats">
+        <div className="stat-card">
+          <div className="stat-value">{recentPassages?.total || 0}</div>
+          <div className="stat-label">Saved Passages</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-value">{recentTopics?.total || 0}</div>
+          <div className="stat-label">Your Topics</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-value">0</div>
+          <div className="stat-label">Shared Items</div>
+        </div>
+      </div>
+
+      <div className="dashboard-sections">
+        <section className="dashboard-section">
+          <div className="section-header">
+            <h2>Recent Passages</h2>
+            <Link to="/search?type=passages" className="view-all">View All</Link>
+          </div>
+          
+          {recentPassages && recentPassages.total === 0 ? (
+            <div className="empty-state">
+              <p>You haven't saved any passages yet.</p>
+              <Link to="/upload" className="upload-button">Upload Bible Text</Link>
+            </div>
+          ) : (
+            <div className="passages-grid">
+              {recentPassages?.results.map(passage => (
+                <Link 
+                  key={passage._id} 
+                  to={`/passages/${passage._id}`} 
+                  className="passage-card"
+                >
+                  <div className="passage-reference">{passage.reference}</div>
+                  <div className="passage-text">{passage.text.substring(0, 100)}...</div>
+                  <div className="passage-meta">
+                    <span className="passage-version">{passage.version}</span>
+                    <span className="passage-date">
+                      {passage.createdAt ? new Date(passage.createdAt).toLocaleDateString() : 'Unknown'}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="dashboard-section">
+          <div className="section-header">
+            <h2>Your Topics</h2>
+            <Link to="/search?type=topics" className="view-all">View All</Link>
+          </div>
+          
+          {recentTopics && recentTopics.total === 0 ? (
+            <div className="empty-state">
+              <p>You haven't created any topics yet.</p>
+              <p>Create topics to organize your Bible study.</p>
+            </div>
+          ) : (
+            <div className="topics-grid">
+              {recentTopics?.results.map(topic => (
+                <Link 
+                  key={topic._id} 
+                  to={`/topics/${topic._id}`} 
+                  className="topic-card"
+                >
+                  <div className="topic-name">{topic.name}</div>
+                  {topic.description && (
+                    <div className="topic-description">{topic.description.substring(0, 80)}...</div>
+                  )}
+                  <div className="topic-meta">
+                    <span className="topic-count">{topic.passages?.length || 0} passages</span>
+                    {topic.isPublic ? null : <span className="private-badge">Private</span>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="quick-actions">
+        <h3>Quick Actions</h3>
+        <div className="actions-grid">
+          <Link to="/upload" className="action-card upload-action">
+            <div className="action-icon">📁</div>
+            <div className="action-label">Upload Bible Text</div>
+          </Link>
+          <Link to="/search" className="action-card search-action">
+            <div className="action-icon">🔍</div>
+            <div className="action-label">Search Passages</div>
+          </Link>
+          <Link to="/topics/new" className="action-card topic-action">
+            <div className="action-icon">🏷️</div>
+            <div className="action-label">Create Topic</div>
+          </Link>
+          <Link to="/profile" className="action-card profile-action">
+            <div className="action-icon">👤</div>
+            <div className="action-label">Your Profile</div>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard;

@@ -1,0 +1,349 @@
+/* Add these styles to your existing styles.css */
+
+/* User Topics Styles */
+.user-topics-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.topic-form {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
+.topic-form h3 {
+  margin-top: 0;
+  color: #333;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.form-group input[type="text"],
+.form-group textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.form-group textarea {
+  height: 80px;
+  resize: vertical;
+}
+
+.topics-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.topic-item {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.topic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.topic-link {
+  color: #2c3e50;
+  text-decoration: none;
+}
+
+.topic-link:hover {
+  color: #3498db;
+}
+
+.topic-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.sharing-status {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sharing-status.shared {
+  background: #d4edda;
+  color: #155724;
+}
+
+.sharing-status.private {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.topic-description {
+  color: #666;
+  margin-bottom: 10px;
+}
+
+.topic-meta {
+  font-size: 12px;
+  color: #999;
+}
+
+.shared-topics-section {
+  margin-top: 30px;
+}
+
+.shared-topics-list {
+  margin-top: 15px;
+}
+
+.shared-topic-item {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.shared-topic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.shared-by {
+  font-size: 12px;
+  color: #666;
+}
+
+/* Topic Detail Styles */
+.topic-detail-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.topic-header {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
+.topic-header h2 {
+  margin-top: 0;
+  color: #2c3e50;
+}
+
+.topic-description {
+  color: #666;
+  margin-bottom: 15px;
+}
+
+.topic-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 15px;
+}
+
+.topic-content {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 30px;
+}
+
+.passages-section {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.passages-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.passage-item {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 15px 0;
+}
+
+.passage-item:last-child {
+  border-bottom: none;
+}
+
+.passage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.passage-link {
+  color: #2c3e50;
+  text-decoration: none;
+}
+
+.passage-link:hover {
+  color: #3498db;
+}
+
+.passage-version {
+  font-size: 12px;
+  color: #999;
+}
+
+.passage-text {
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.passage-notes {
+  background: #f8f9fa;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.passage-attribution {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+.other-users-section {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.users-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.user-item:last-child {
+  border-bottom: none;
+}
+
+.user-link {
+  color: #2c3e50;
+  text-decoration: none;
+}
+
+.user-link:hover {
+  color: #3498db;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-username {
+  font-weight: 500;
+}
+
+.user-passage-count {
+  font-size: 12px;
+  color: #999;
+}
+
+/* Export Component Styles */
+.export-container {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.export-container h3 {
+  margin-top: 0;
+  color: #2c3e50;
+}
+
+.export-buttons {
+  margin: 15px 0;
+}
+
+.export-info {
+  font-size: 14px;
+  color: #666;
+  margin-top: 15px;
+}
+
+.error-message {
+  color: #e74c3c;
+  background: #fadbd8;
+  padding: 10px;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+
+.success-message {
+  color: #27ae60;
+  background: #d5f5e3;
+  padding: 10px;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+
+.export-section {
+  margin-top: 30px;
+}
+
+/* Responsive styles */
+@media (max-width: 768px) {
+  .topic-content {
+    grid-template-columns: 1fr;
+  }
+
+  .other-users-section {
+    margin-top: 20px;
+  }
+
+  .topic-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .topic-actions {
+    flex-wrap: wrap;
+  }
+}
