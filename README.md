@@ -672,6 +672,7 @@ For more detailed information, please refer to our comprehensive documentation:
 
 - **[API Documentation](API_DOCUMENTATION.md)**: Complete API reference with examples
 - **[Development Guide](DEVELOPMENT_GUIDE.md)**: Guide for developers and contributors
+- **[Bible Text Management](BIBLE_TEXT_MANAGEMENT.md)**: Bible text input, formats, and version management
 - **[Testing Guide](TESTING_GUIDE.md)**: Comprehensive testing documentation (coming soon)
 - **[Deployment Guide](DEPLOYMENT_GUIDE.md)**: Production deployment instructions (coming soon)
 
