@@ -8,7 +8,22 @@ const Profile: React.FC = () => {
   const { user: authUser, updateUser } = useAuth();
   const [user, setUser] = useState<User | null>(null);
   const [editing, setEditing] = useState<boolean>(false);
-  const [formData, setFormData] = useState<Partial<User>>({});
+  const [formData, setFormData] = useState<{
+    username?: string;
+    email?: string;
+    name?: string;
+    bio?: string;
+    privacySettings?: {
+      sharePassages: boolean;
+      shareTopics: boolean;
+      shareProfile: boolean;
+    };
+    notificationSettings?: {
+      emailNotifications: boolean;
+      passageShared: boolean;
+      topicCopied: boolean;
+    };
+  }>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -57,7 +72,7 @@ const Profile: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handlePrivacyChange = (setting: keyof NonNullable<User['privacySettings']>) => {
+  const handlePrivacyChange = (setting: keyof NonNullable<typeof formData['privacySettings']>) => {
     setFormData(prev => {
       const currentSettings = prev.privacySettings || {
         sharePassages: true,
@@ -68,13 +83,13 @@ const Profile: React.FC = () => {
         ...prev,
         privacySettings: {
           ...currentSettings,
-          [setting]: !currentSettings[setting]
+          [setting]: !currentSettings[setting as keyof typeof currentSettings]
         }
       };
     });
   };
 
-  const handleNotificationChange = (setting: keyof NonNullable<User['notificationSettings']>) => {
+  const handleNotificationChange = (setting: keyof NonNullable<typeof formData['notificationSettings']>) => {
     setFormData(prev => {
       const currentSettings = prev.notificationSettings || {
         emailNotifications: true,
@@ -85,7 +100,7 @@ const Profile: React.FC = () => {
         ...prev,
         notificationSettings: {
           ...currentSettings,
-          [setting]: !currentSettings[setting]
+          [setting]: !currentSettings[setting as keyof typeof currentSettings]
         }
       };
     });
@@ -97,12 +112,12 @@ const Profile: React.FC = () => {
       setError(null);
       setSuccess(null);
       
-      if (!user?._id) throw new Error('User not authenticated');
+      if (!user?.id) throw new Error('User not authenticated');
       
       await updateUser(formData);
       
       // Refresh user data
-      const response = await api.getUserById(user._id);
+      const response = await api.getUserById(user.id);
       if (response.success && response.data) {
         setUser(response.data);
       }

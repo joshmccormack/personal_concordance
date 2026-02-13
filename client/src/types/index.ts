@@ -3,6 +3,7 @@
 // User types
 export interface User {
   _id: string;
+  id: string; // Required id field
   username: string;
   email: string;
   name?: string;
@@ -10,12 +11,12 @@ export interface User {
   profilePicture?: string;
   createdAt?: string;
   updatedAt?: string;
-  privacySettings?: {
+  privacySettings: {
     sharePassages: boolean;
     shareTopics: boolean;
     shareProfile: boolean;
   };
-  notificationSettings?: {
+  notificationSettings: {
     emailNotifications: boolean;
     passageShared: boolean;
     topicCopied: boolean;
@@ -45,6 +46,7 @@ export interface RegisterData extends LoginCredentials {
 // Passage types
 export interface Passage {
   _id: string;
+  id?: string; // Alias for _id to maintain compatibility
   reference: string;
   text: string;
   version: string;
@@ -58,6 +60,8 @@ export interface Passage {
   updatedAt?: string;
   isPublic: boolean;
   notes?: string;
+  highlightColor?: string;
+  isFavorite?: boolean;
   highlights?: Array<{
     text: string;
     color: string;
@@ -81,6 +85,7 @@ export interface UserPassage extends Passage {
 // Topic types
 export interface Topic {
   _id: string;
+  id?: string; // Alias for _id to maintain compatibility
   name: string;
   description?: string;
   createdBy: User | string;
@@ -149,9 +154,10 @@ export interface ApiResponse<T> {
 }
 
 // Notification types
-export interface Notification {
+export interface AppNotification {
   _id: string;
   user: User | string;
+  fromUserId?: string; // User ID who triggered the notification
   type: 'passage_shared' | 'topic_copied' | 'new_follower' | 'mention';
   title: string;
   message: string;
@@ -171,6 +177,31 @@ export interface DashboardStats {
     item: Passage | Topic;
     date: string;
   }>;
+}
+
+// User settings types
+export interface UserSettings {
+  privacySettings: {
+    sharePassages: boolean;
+    shareTopics: boolean;
+    shareProfile: boolean;
+  };
+  notificationSettings: {
+    emailNotifications: boolean;
+    passageShared: boolean;
+    topicCopied: boolean;
+  };
+  displaySettings: {
+    theme: 'light' | 'dark' | 'system';
+    fontSize: 'small' | 'medium' | 'large';
+    language: string;
+  };
+  darkMode: boolean;
+  defaultBibleVersion: string;
+  notificationsEnabled: boolean;
+  emailNotifications: boolean;
+  passageSharedNotifications: boolean;
+  topicCopiedNotifications: boolean;
 }
 
 // Export all types for use throughout the application

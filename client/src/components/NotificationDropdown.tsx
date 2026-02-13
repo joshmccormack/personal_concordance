@@ -1,25 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getNotifications, markNotificationAsRead } from '../services/api';
+import api from '../services/api';
+import { AppNotification } from '../types/index';
 import './NotificationDropdown.css';
 
-type Notification = {
-  id: string;
-  userId: string;
-  type: 'follow' | 'share' | 'comment' | 'system';
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-  fromUser?: {
-    id: string;
-    username: string;
-  };
-  referenceId?: string; // Could be passageId, topicId, etc.
-};
 
 const NotificationDropdown: React.FC = () => {
   const { user } = useAuth();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -35,9 +23,10 @@ const NotificationDropdown: React.FC = () => {
     
     setLoading(true);
     try {
-      const data = await getNotifications();
+      const response = await api.getUserNotifications();
+      const data = response.data?.results || [];
       setNotifications(data);
-      const unread = data.filter((n: Notification) => !n.isRead).length;
+      const unread = data.filter((n: AppNotification) => !n.read).length;
       setUnreadCount(unread);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
@@ -48,9 +37,9 @@ const NotificationDropdown: React.FC = () => {
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
-      await markNotificationAsRead(notificationId);
+      await api.markNotificationAsRead(notificationId);
       setNotifications(notifications.map(n => 
-        n.id === notificationId ? { ...n, isRead: true } : n
+        n._id === notificationId ? { ...n, read: true } : n
       ));
       setUnreadCount(unreadCount - 1);
     } catch (error) {
@@ -60,11 +49,11 @@ const NotificationDropdown: React.FC = () => {
 
   const handleMarkAllAsRead = async () => {
     try {
-      const unreadNotifications = notifications.filter(n => !n.isRead);
+      const unreadNotifications = notifications.filter(n => !n.read);
       for (const notification of unreadNotifications) {
-        await markNotificationAsRead(notification.id);
+        await api.markNotificationAsRead(notification._id);
       }
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      setNotifications(notifications.map(n => ({ ...n, read: true })));
       setUnreadCount(0);
     } catch (error) {
       console.error('Failed to mark all notifications as read:', error);
@@ -81,12 +70,13 @@ const NotificationDropdown: React.FC = () => {
     }
   };
 
-  const getNotificationAction = (notification: Notification) => {
+  const getNotificationAction = (notification: AppNotification) => {
     switch (notification.type) {
-      case 'follow':
-        return `/profile/${notification.fromUser?.id}`;
-      case 'share':
-      case 'comment':
+      case 'new_follower':
+        return `/profile/${notification.fromUserId}`;
+      case 'passage_shared':
+      case 'topic_copied':
+      case 'mention':
         return `/passage/${notification.referenceId}`;
       default:
         return '#';
@@ -131,9 +121,9 @@ const NotificationDropdown: React.FC = () => {
             <div className="notifications-list">
               {notifications.map((notification) => (
                 <div 
-                  key={notification.id} 
-                  className={`notification-item ${notification.isRead ? 'read' : 'unread'}`}
-                  onClick={() => !notification.isRead && handleMarkAsRead(notification.id)}
+                  key={notification._id}
+                  className={`notification-item ${notification.read ? 'read' : 'unread'}`}
+                  onClick={() => !notification.read && handleMarkAsRead(notification._id)}
                 >
                   <div className="notification-icon">
                     {getNotificationIcon(notification.type)}
@@ -146,7 +136,7 @@ const NotificationDropdown: React.FC = () => {
                       {new Date(notification.createdAt).toLocaleString()}
                     </div>
                   </div>
-                  {!notification.isRead && (
+                  {!notification.read && (
                     <div className="notification-indicator"></div>
                   )}
                 </div>

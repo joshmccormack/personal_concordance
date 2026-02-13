@@ -1,9 +1,9 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
-import { ApiResponse, User, Passage, Topic, SearchResults, UploadResponse } from '../types';
+import axios from 'axios';
+import { ApiResponse, User, Passage, Topic, SearchResults, UploadResponse, UserSettings, AppNotification } from '../types/index';
 
 class ApiService {
   private static instance: ApiService;
-  private api: AxiosInstance;
+  private api: any;
   
   private constructor() {
     this.api = axios.create({
@@ -15,22 +15,22 @@ class ApiService {
     
     // Add request interceptor for authentication token
     this.api.interceptors.request.use(
-      (config) => {
+      (config: any) => {
         const token = localStorage.getItem('token');
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
         return config;
       },
-      (error) => {
+      (error: any) => {
         return Promise.reject(error);
       }
     );
     
     // Add response interceptor for error handling
     this.api.interceptors.response.use(
-      (response) => response,
-      (error) => {
+      (response: any) => response,
+      (error: any) => {
         if (error.response && error.response.status === 401) {
           // Handle unauthorized access (token expired, etc.)
           localStorage.removeItem('token');
@@ -125,7 +125,25 @@ class ApiService {
       return this.handleError(error);
     }
   }
-  
+
+  async getUserSettings(userId: string): Promise<ApiResponse<UserSettings>> {
+    try {
+      const response = await this.api.get(`/users/${userId}/settings`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async updateUserSettings(userId: string, settings: UserSettings): Promise<ApiResponse<UserSettings>> {
+    try {
+      const response = await this.api.put(`/users/${userId}/settings`, settings);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
   async getUserPassages(userId: string, page = 1, limit = 20): Promise<ApiResponse<SearchResults<Passage>>> {
     try {
       const response = await this.api.get(`/users/${userId}/passages`, {
@@ -152,6 +170,33 @@ class ApiService {
   async createPassage(passageData: Omit<Passage, '_id' | 'createdBy' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<Passage>> {
     try {
       const response = await this.api.post('/passages', passageData);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async getPassage(passageId: string): Promise<ApiResponse<Passage>> {
+    try {
+      const response = await this.api.get(`/passages/${passageId}`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async updateUserPassage(passageId: string, passageData: Partial<Passage>): Promise<ApiResponse<Passage>> {
+    try {
+      const response = await this.api.put(`/passages/${passageId}/user`, passageData);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async deleteUserPassage(passageId: string): Promise<ApiResponse<{ message: string }>> {
+    try {
+      const response = await this.api.delete(`/passages/${passageId}/user`);
       return { success: true, data: response.data };
     } catch (error) {
       return this.handleError(error);
@@ -368,7 +413,7 @@ class ApiService {
   }
   
   // Notification methods
-  async getUserNotifications(page = 1, limit = 20): Promise<ApiResponse<SearchResults<Notification>>> {
+  async getUserNotifications(page = 1, limit = 20): Promise<ApiResponse<SearchResults<AppNotification>>> {
     try {
       const response = await this.api.get('/notifications', {
         params: { page, limit }
@@ -416,7 +461,7 @@ class ApiService {
   }
 
   // Utility methods
-  private handleError(error: AxiosError): ApiResponse<any> {
+  private handleError(error: any): ApiResponse<any> {
     if (error.response) {
       // The request was made and the server responded with a status code
       // that falls out of the range of 2xx

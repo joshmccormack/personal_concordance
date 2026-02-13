@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Passage, Topic, SearchResults } from '../types';
+import { Passage, Topic, SearchResults } from '../types/index';
 import api from '../services/api';
 import { Link } from 'react-router-dom';
 import './Dashboard.css';

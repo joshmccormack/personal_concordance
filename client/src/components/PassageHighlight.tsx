@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Passage } from '../types';
+import { Passage } from '../types/index';
 import api from '../services/api';
 import './PassageHighlight.css';
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Passage, Topic, User, SearchResults } from '../types';
+import { Passage, Topic, User, SearchResults } from '../types/index';
 import api from '../services/api';
 import PassageHighlight from './PassageHighlight';
 import './PassageView.css';

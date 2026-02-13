@@ -3,58 +3,40 @@ const UserTopic = require('../models/UserTopic');
 const Passage = require('../models/Passage');
 const Topic = require('../models/Topic');
 const User = require('../models/User');
-const { Op } = require('sequelize');
 
 const exportService = {
-  
+
   async exportUserData(userId) {
     try {
       // Get all user passages with associated topics and passage details
-      const userPassages = await UserPassage.findAll({
-        where: { userId },
-        include: [
-          {
-            model: Passage,
-            as: 'passage'
-          },
-          {
-            model: Topic,
-            as: 'topic'
-          }
-        ]
-      });
-      
+      const userPassages = await UserPassage.find({ user: userId })
+        .populate('passage')
+        .populate('topics');
+
       // Get all user topics
-      const userTopics = await UserTopic.findAll({
-        where: { userId },
-        include: [
-          {
-            model: Topic,
-            as: 'topic'
-          }
-        ]
-      });
-      
+      const userTopics = await UserTopic.find({ user: userId })
+        .populate('topic');
+
       // Format the data for export
       const exportData = {
         userId,
         timestamp: new Date().toISOString(),
         passages: userPassages.map(up => ({
-          passageId: up.passageId,
+          passageId: up.passage._id,
           reference: up.passage?.reference,
           text: up.passage?.text,
           version: up.passage?.version,
           language: up.passage?.language,
-          topicId: up.topicId,
-          topicName: up.topic?.name,
+          topicId: up.topics.length > 0 ? up.topics[0]._id : null,
+          topicName: up.topics.length > 0 ? up.topics[0].name : null,
           notes: up.notes,
-          highlightColor: up.highlightColor,
+          highlightColor: up.highlights.length > 0 ? up.highlights[0].color : null,
           isFavorite: up.isFavorite,
-          createdAt: up.createdAt,
-          updatedAt: up.updatedAt
+          createdAt: up.savedAt,
+          updatedAt: up.savedAt
         })),
         topics: userTopics.map(ut => ({
-          topicId: ut.topicId,
+          topicId: ut.topic._id,
           name: ut.topic?.name,
           description: ut.topic?.description,
           isShared: ut.isShared,
@@ -63,42 +45,28 @@ const exportService = {
           updatedAt: ut.updatedAt
         }))
       };
-      
+
       return exportData;
     } catch (error) {
       console.error('Error exporting user data:', error);
       throw error;
     }
   },
-  
+
   async exportTopicData(userId, topicId) {
     try {
       // Get topic details
-      const userTopic = await UserTopic.findOne({
-        where: { userId, topicId },
-        include: [
-          {
-            model: Topic,
-            as: 'topic'
-          }
-        ]
-      });
-      
+      const userTopic = await UserTopic.findOne({ user: userId, topic: topicId })
+        .populate('topic');
+
       if (!userTopic) {
         throw new Error('Topic not found');
       }
-      
+
       // Get all passages for this topic
-      const userPassages = await UserPassage.findAll({
-        where: { userId, topicId },
-        include: [
-          {
-            model: Passage,
-            as: 'passage'
-          }
-        ]
-      });
-      
+      const userPassages = await UserPassage.find({ user: userId, topics: topicId })
+        .populate('passage');
+
       // Format the data for export
       const exportData = {
         userId,
@@ -107,16 +75,16 @@ const exportService = {
         topicDescription: userTopic.topic?.description,
         timestamp: new Date().toISOString(),
         passages: userPassages.map(up => ({
-          passageId: up.passageId,
+          passageId: up.passage._id,
           reference: up.passage?.reference,
           text: up.passage?.text,
           version: up.passage?.version,
           language: up.passage?.language,
           notes: up.notes,
-          highlightColor: up.highlightColor,
+          highlightColor: up.highlights.length > 0 ? up.highlights[0].color : null,
           isFavorite: up.isFavorite,
-          createdAt: up.createdAt,
-          updatedAt: up.updatedAt
+          createdAt: up.savedAt,
+          updatedAt: up.savedAt
         })),
         topicInfo: {
           isShared: userTopic.isShared,
@@ -125,54 +93,34 @@ const exportService = {
           updatedAt: userTopic.updatedAt
         }
       };
-      
+
       return exportData;
     } catch (error) {
       console.error('Error exporting topic data:', error);
       throw error;
     }
   },
-  
+
   async exportSharedTopicData(userId, topicId) {
     try {
       // Get the shared topic
-      const sharedTopic = await UserTopic.findOne({
-        where: { 
-          topicId,
-          userId: { [Op.ne]: userId },
-          isShared: true
-        },
-        include: [
-          {
-            model: Topic,
-            as: 'topic'
-          },
-          {
-            model: User,
-            as: 'user'
-          }
-        ]
-      });
-      
+      const sharedTopic = await UserTopic.findOne({ 
+        topic: topicId,
+        user: { $ne: userId },
+        isShared: true
+      })
+        .populate('topic')
+        .populate('user');
+
       if (!sharedTopic) {
         throw new Error('Shared topic not found');
       }
-      
+
       // Get all passages for this shared topic
-      const userPassages = await UserPassage.findAll({
-        where: { topicId },
-        include: [
-          {
-            model: Passage,
-            as: 'passage'
-          },
-          {
-            model: User,
-            as: 'user'
-          }
-        ]
-      });
-      
+      const userPassages = await UserPassage.find({ topics: topicId })
+        .populate('passage')
+        .populate('user');
+
       // Format the data for export
       const exportData = {
         userId,
@@ -180,24 +128,24 @@ const exportService = {
         topicName: sharedTopic.topic?.name,
         topicDescription: sharedTopic.topic?.description,
         sharedBy: {
-          userId: sharedTopic.userId,
+          userId: sharedTopic.user._id,
           username: sharedTopic.user?.username,
           email: sharedTopic.user?.email
         },
         timestamp: new Date().toISOString(),
         passages: userPassages.map(up => ({
-          passageId: up.passageId,
+          passageId: up.passage._id,
           reference: up.passage?.reference,
           text: up.passage?.text,
           version: up.passage?.version,
           language: up.passage?.language,
           notes: up.notes,
-          highlightColor: up.highlightColor,
+          highlightColor: up.highlights.length > 0 ? up.highlights[0].color : null,
           isFavorite: up.isFavorite,
-          createdAt: up.createdAt,
-          updatedAt: up.updatedAt,
+          createdAt: up.savedAt,
+          updatedAt: up.savedAt,
           savedBy: {
-            userId: up.userId,
+            userId: up.user._id,
             username: up.user?.username
           }
         })),
@@ -208,7 +156,7 @@ const exportService = {
           updatedAt: sharedTopic.updatedAt
         }
       };
-      
+
       return exportData;
     } catch (error) {
       console.error('Error exporting shared topic data:', error);

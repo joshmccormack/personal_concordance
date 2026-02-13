@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Passage, Topic, User, SearchResults } from '../types';
+import { Passage, Topic, User, SearchResults } from '../types/index';
 import api from '../services/api';
 import { Link } from 'react-router-dom';
 import './Search.css';
@@ -81,7 +81,7 @@ const Search: React.FC = () => {
         </div>
         
         <div className="results-list">
-          {results.results.map((item, index) => (
+          {results.results.map((item: any, index: number) => (
             <div key={index} className="result-item">
               {searchType === 'passages' && (
                 <PassageResult passage={item as Passage} />

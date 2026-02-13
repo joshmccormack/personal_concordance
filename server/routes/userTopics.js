@@ -1,28 +1,38 @@
 const express = require('express');
 const router = express.Router();
-const userTopicsController = require('../controllers/userTopics');
-const authMiddleware = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
+const {
+  getUserTopics,
+  getUserTopic,
+  createUserTopic,
+  updateUserTopic,
+  deleteUserTopic,
+  getPublicTopics,
+  copyUserTopic
+} = require('../controllers/userTopics');
+
+// User topic routes
+router.use(protect); // All routes require authentication
 
 // Get all topics for a specific user
-router.get('/users/:userId/topics', authMiddleware.authenticate, userTopicsController.getUserTopics);
+router.get('/users/:userId/topics', authorize('user', 'admin'), getUserTopics);
 
-// Get a specific topic for a user
-router.get('/users/:userId/topics/:topicId', authMiddleware.authenticate, userTopicsController.getUserTopic);
+// Get a specific user topic relationship
+router.get('/users/:userId/topics/:topicId', authorize('user', 'admin'), getUserTopic);
 
-// Create or update a user topic
-router.post('/users/:userId/topics', authMiddleware.authenticate, userTopicsController.upsertUserTopic);
-router.put('/users/:userId/topics/:topicId', authMiddleware.authenticate, userTopicsController.upsertUserTopic);
+// Create a new user topic relationship
+router.post('/users/:userId/topics', authorize('user', 'admin'), createUserTopic);
 
-// Update sharing status for a user topic
-router.patch('/users/:userId/topics/:topicId/sharing', authMiddleware.authenticate, userTopicsController.updateUserTopicSharing);
+// Update user topic relationship
+router.put('/users/:userId/topics/:topicId', authorize('user', 'admin'), updateUserTopic);
 
-// Delete a user topic
-router.delete('/users/:userId/topics/:topicId', authMiddleware.authenticate, userTopicsController.deleteUserTopic);
+// Delete user topic relationship
+router.delete('/users/:userId/topics/:topicId', authorize('user', 'admin'), deleteUserTopic);
 
-// Get shared topics from other users
-router.get('/users/:userId/shared-topics', authMiddleware.authenticate, userTopicsController.getSharedTopicsFromOthers);
+// Get public topics from other users
+router.get('/topics/public', getPublicTopics);
 
-// Copy a topic from another user
-router.post('/users/:userId/topics/:topicId/copy', authMiddleware.authenticate, userTopicsController.copyTopicFromUser);
+// Copy a topic from another user to current user
+router.post('/topics/:topicId/copy', copyUserTopic);
 
 module.exports = router;

@@ -1,51 +1,43 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
-const User = require('./User');
-const Topic = require('./Topic');
+const mongoose = require('mongoose');
 
-const UserTopic = sequelize.define('UserTopic', {
-  userId: {
-    type: DataTypes.INTEGER,
-    primaryKey: true,
-    references: {
-      model: User,
-      key: 'id'
-    }
+const UserTopicSchema = new mongoose.Schema({
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
   },
-  topicId: {
-    type: DataTypes.INTEGER,
-    primaryKey: true,
-    references: {
-      model: Topic,
-      key: 'id'
-    }
+  topic: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Topic',
+    required: true
+  },
+  isPublic: {
+    type: Boolean,
+    default: false
   },
   isShared: {
-    type: DataTypes.BOOLEAN,
-    defaultValue: false,
-    allowNull: false
-  },
-  notes: {
-    type: DataTypes.TEXT,
-    allowNull: true
+    type: Boolean,
+    default: false
   },
   createdAt: {
-    type: DataTypes.DATE,
-    allowNull: false,
-    defaultValue: DataTypes.NOW
+    type: Date,
+    default: Date.now
   },
   updatedAt: {
-    type: DataTypes.DATE,
-    allowNull: false,
-    defaultValue: DataTypes.NOW
+    type: Date,
+    default: Date.now
   }
-}, {
-  tableName: 'user_topics',
-  timestamps: true
 });
 
-// Define associations
-UserTopic.belongsTo(User, { foreignKey: 'userId' });
-UserTopic.belongsTo(Topic, { foreignKey: 'topicId' });
+// Index for better query performance
+UserTopicSchema.index({ user: 1, topic: 1 }, { unique: true });
+UserTopicSchema.index({ topic: 1 });
+UserTopicSchema.index({ user: 1 });
 
-module.exports = UserTopic;
+// Update the updatedAt field before saving
+UserTopicSchema.pre('save', function(next) {
+  this.updatedAt = Date.now();
+  next();
+});
+
+module.exports = mongoose.model('UserTopic', UserTopicSchema);

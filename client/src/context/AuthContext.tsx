@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, AuthState } from '../types';
+import { User, AuthState } from '../types/index';
 import api from '../services/api';
 
 interface AuthContextType extends AuthState {

@@ -4,12 +4,12 @@ const exportController = require('../controllers/exportController');
 const authMiddleware = require('../middleware/auth');
 
 // Export user data
-router.get('/users/:userId/export', authMiddleware.authenticate, exportController.exportUserData);
+router.get('/users/:userId/export', authMiddleware.protect, exportController.exportUserData);
 
 // Export topic data
-router.get('/users/:userId/topics/:topicId/export', authMiddleware.authenticate, exportController.exportTopicData);
+router.get('/users/:userId/topics/:topicId/export', authMiddleware.protect, exportController.exportTopicData);
 
 // Export shared topic data
-router.get('/users/:userId/shared-topics/:topicId/export', authMiddleware.authenticate, exportController.exportSharedTopicData);
+router.get('/users/:userId/shared-topics/:topicId/export', authMiddleware.protect, exportController.exportSharedTopicData);
 
 module.exports = router;

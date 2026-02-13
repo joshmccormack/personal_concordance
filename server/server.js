@@ -23,12 +23,26 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Database connection
-mongoose.connect(process.env.MONGODB_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
-.then(() => console.log('Connected to MongoDB'))
-.catch(err => console.error('MongoDB connection error:', err));
+let isMockMode = false;
+
+// Try to connect to MongoDB with a timeout
+const connectWithTimeout = async () => {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000 // Timeout after 5 seconds
+    });
+    console.log('Connected to MongoDB');
+  } catch (err) {
+    console.error('MongoDB connection error:', err.message);
+    console.log('Running in mock mode without database');
+    isMockMode = true;
+  }
+};
+
+connectWithTimeout();
+
+// Export mock mode status for use in other modules
+global.isMockMode = isMockMode;
 
 // Routes
 app.use('/api/auth', authRoutes);
