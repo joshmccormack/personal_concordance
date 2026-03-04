@@ -144,7 +144,7 @@ class ApiService {
     }
   }
 
-  async getUserPassages(userId: string, page = 1, limit = 20): Promise<ApiResponse<SearchResults<Passage>>> {
+  async getUserPassages(userId: string, page = 1, limit = 20): Promise<ApiResponse<any>> {
     try {
       const response = await this.api.get(`/users/${userId}/passages`, {
         params: { page, limit }
@@ -155,7 +155,7 @@ class ApiService {
     }
   }
   
-  async getUserTopics(userId: string, page = 1, limit = 20): Promise<ApiResponse<SearchResults<Topic>>> {
+  async getUserTopics(userId: string, page = 1, limit = 20): Promise<ApiResponse<any>> {
     try {
       const response = await this.api.get(`/users/${userId}/topics`, {
         params: { page, limit }

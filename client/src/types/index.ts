@@ -75,11 +75,15 @@ export interface Passage {
   };
 }
 
-export interface UserPassage extends Passage {
-  savedByUser: boolean;
-  userTopics: Topic[];
-  userNotes?: string;
-  isFavorite?: boolean;
+export interface UserPassage {
+  id: string;
+  passageId: string;
+  userId: string;
+  savedAt: string;
+  notes?: string;
+  isFavorite: boolean;
+  passage: Passage;
+  topics: Topic[];
 }
 
 // Topic types
@@ -115,7 +119,8 @@ export interface Topic {
 export interface SearchResults<T> {
   results: T[];
   total: number;
-  page: number;
+  page?: number;
+  currentPage?: number;
   totalPages: number;
 }
 

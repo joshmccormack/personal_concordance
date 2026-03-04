@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Passage, Topic, SearchResults } from '../types/index';
+import { Passage, Topic, SearchResults, UserPassage } from '../types/index';
 import api from '../services/api';
 import { Link } from 'react-router-dom';
 import './Dashboard.css';
 
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
-  const [recentPassages, setRecentPassages] = useState<SearchResults<Passage> | null>(null);
+  const [recentPassages, setRecentPassages] = useState<SearchResults<UserPassage> | null>(null);
   const [recentTopics, setRecentTopics] = useState<SearchResults<Topic> | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +27,23 @@ const Dashboard: React.FC = () => {
         const topicsResponse = await api.getUserTopics(user.id, 1, 6);
         
         if (passagesResponse.success && passagesResponse.data) {
-          setRecentPassages(passagesResponse.data);
+          // Transform server response to match client expectations
+          setRecentPassages({
+            results: passagesResponse.data.userPassages || [],
+            total: passagesResponse.data.userPassages?.length || 0,
+            totalPages: passagesResponse.data.totalPages || 0,
+            currentPage: passagesResponse.data.currentPage || 1
+          });
         }
         
         if (topicsResponse.success && topicsResponse.data) {
-          setRecentTopics(topicsResponse.data);
+          // Transform server response to match client expectations
+          setRecentTopics({
+            results: topicsResponse.data.topics || [],
+            total: topicsResponse.data.topics?.length || 0,
+            totalPages: topicsResponse.data.totalPages || 0,
+            currentPage: topicsResponse.data.currentPage || 1
+          });
         }
         
       } catch (err) {
@@ -41,8 +53,10 @@ const Dashboard: React.FC = () => {
       }
     };
     
-    fetchDashboardData();
-  }, [user?._id]);
+    if (user?.id) {
+      fetchDashboardData();
+    }
+  }, [user?.id]);
 
   if (loading) {
     return (
@@ -101,22 +115,25 @@ const Dashboard: React.FC = () => {
             </div>
           ) : (
             <div className="passages-grid">
-              {recentPassages?.results.map(passage => (
-                <Link 
-                  key={passage._id} 
-                  to={`/passages/${passage._id}`} 
-                  className="passage-card"
-                >
-                  <div className="passage-reference">{passage.reference}</div>
-                  <div className="passage-text">{passage.text.substring(0, 100)}...</div>
-                  <div className="passage-meta">
-                    <span className="passage-version">{passage.version}</span>
-                    <span className="passage-date">
-                      {passage.createdAt ? new Date(passage.createdAt).toLocaleDateString() : 'Unknown'}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+              {recentPassages?.results.map(userPassage => {
+                const passage = userPassage.passage;
+                return (
+                  <Link 
+                    key={passage.id} 
+                    to={`/passages/${passage.id}`} 
+                    className="passage-card"
+                  >
+                    <div className="passage-reference">{passage.reference}</div>
+                    <div className="passage-text">{passage.text.substring(0, 100)}...</div>
+                    <div className="passage-meta">
+                      <span className="passage-version">{passage.version}</span>
+                      <span className="passage-date">
+                        {userPassage.savedAt ? new Date(userPassage.savedAt).toLocaleDateString() : 'Unknown'}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
@@ -136,8 +153,8 @@ const Dashboard: React.FC = () => {
             <div className="topics-grid">
               {recentTopics?.results.map(topic => (
                 <Link 
-                  key={topic._id} 
-                  to={`/topics/${topic._id}`} 
+                  key={topic.id} 
+                  to={`/topics/${topic.id}`} 
                   className="topic-card"
                 >
                   <div className="topic-name">{topic.name}</div>
