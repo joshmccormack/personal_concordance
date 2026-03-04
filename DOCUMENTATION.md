@@ -66,12 +66,13 @@ The application follows a **client-server architecture** with:
 - **Business Logic**: Service layer for complex operations
 - **Authentication**: JWT-based security
 - **File Handling**: Multer for file uploads
-- **Database**: MongoDB with Mongoose ODM
+- **Database**: PostgreSQL with Prisma ORM
 
-### Database (MongoDB)
-- **Document Storage**: Flexible schema for complex relationships
-- **Indexing**: Optimized for search performance
-- **Relationships**: Reference-based document relationships
+### Database (PostgreSQL)
+- **Relational Storage**: Structured tables with defined relationships
+- **Indexing**: Optimized for search performance with B-tree and GIN indexes
+- **Relationships**: Foreign key constraints with referential integrity
+- **Full-Text Search**: Native PostgreSQL full-text search capabilities
 
 ## Technology Stack
 
@@ -86,8 +87,8 @@ The application follows a **client-server architecture** with:
 ### Backend
 - **Runtime**: Node.js 18+
 - **Framework**: Express 4+
-- **Database**: MongoDB 6+
-- **ODM**: Mongoose 8+
+- **Database**: PostgreSQL 15+
+- **ORM**: Prisma 5+
 - **Authentication**: JWT (jsonwebtoken)
 - **File Upload**: Multer
 - **Validation**: Express-async-handler
@@ -103,7 +104,7 @@ The application follows a **client-server architecture** with:
 
 ### Prerequisites
 - Node.js 18+ installed
-- MongoDB 6+ installed and running
+- PostgreSQL 15+ installed and running
 - npm or yarn package manager
 
 ### Installation Steps
@@ -125,7 +126,18 @@ The application follows a **client-server architecture** with:
    cd ..
    ```
 
-3. **Set up environment variables**:
+3. **Set up PostgreSQL database**:
+   ```bash
+   # Create database
+   createdb personal_concordance
+   
+   # Or using psql
+   psql -U postgres
+   CREATE DATABASE personal_concordance;
+   \q
+   ```
+
+4. **Set up environment variables**:
    Create a `.env` file in the root directory:
    ```env
    # Server configuration
@@ -133,7 +145,7 @@ The application follows a **client-server architecture** with:
    NODE_ENV=development
    
    # Database configuration
-   MONGODB_URI=mongodb://localhost:27017/personal_concordance
+   DATABASE_URL=postgresql://postgres:password@localhost:5432/personal_concordance
    
    # JWT configuration
    JWT_SECRET=your_secure_jwt_secret_here
@@ -147,18 +159,23 @@ The application follows a **client-server architecture** with:
    CLIENT_URL=http://localhost:3000
    ```
 
-4. **Create uploads directory**:
+5. **Run database migrations**:
+   ```bash
+   npx prisma migrate dev
+   ```
+
+6. **Create uploads directory**:
    ```bash
    mkdir uploads
    ```
 
-5. **Start the development servers**:
+7. **Start the development servers**:
    ```bash
    # Start both server and client
    npm run dev
    ```
 
-6. **Access the application**:
+8. **Access the application**:
    - Frontend: `http://localhost:3000`
    - Backend API: `http://localhost:5000/api`
 
@@ -484,97 +501,460 @@ Upload Bible text directly
 
 ## Database Schema
 
-### User Model
-```javascript
-{
-  username: { type: String, required: true, unique: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true, select: false },
-  name: { type: String },
-  bio: { type: String },
-  profilePicture: { type: String, default: 'default-profile.png' },
-  privacySettings: {
-    sharePassages: { type: Boolean, default: true },
-    shareTopics: { type: Boolean, default: true },
-    shareProfile: { type: Boolean, default: true }
-  },
-  notificationSettings: {
-    emailNotifications: { type: Boolean, default: true },
-    passageShared: { type: Boolean, default: true },
-    topicCopied: { type: Boolean, default: true }
-  }
-}
+### Prisma Schema Overview
+
+The application uses Prisma ORM with PostgreSQL. The schema is defined in `prisma/schema.prisma`:
+
+### User Table
+```sql
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  name VARCHAR(100),
+  bio TEXT,
+  profile_picture VARCHAR(255) DEFAULT 'default-profile.png',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  last_login TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  share_passages BOOLEAN DEFAULT true,
+  share_topics BOOLEAN DEFAULT true,
+  share_profile BOOLEAN DEFAULT true,
+  email_notifications BOOLEAN DEFAULT true,
+  passage_shared_notify BOOLEAN DEFAULT true,
+  topic_copied_notify BOOLEAN DEFAULT true
+);
+
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_username ON users(username);
 ```
 
-### Passage Model
-```javascript
-{
-  reference: { type: String, required: true },
-  text: { type: String, required: true },
-  version: { type: String, required: true, default: 'ESV' },
-  language: { type: String, required: true, default: 'en' },
-  book: { type: String, required: true },
-  chapter: { type: Number, required: true },
-  verseStart: { type: Number, required: true },
-  verseEnd: { type: Number },
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  isPublic: { type: Boolean, default: true },
-  notes: { type: String },
-  highlights: [{
-    text: String,
-    color: { type: String, default: 'yellow' },
-    createdAt: { type: Date, default: Date.now }
-  }],
-  tags: [String],
-  attribution: {
-    originalUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    copiedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    attributionNotes: String
-  }
-}
+### Passage Table
+```sql
+CREATE TABLE passages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference VARCHAR(255) NOT NULL,
+  text TEXT NOT NULL,
+  version VARCHAR(10) NOT NULL DEFAULT 'ESV',
+  language VARCHAR(5) NOT NULL DEFAULT 'en',
+  book VARCHAR(50) NOT NULL,
+  chapter INTEGER NOT NULL,
+  verse_start INTEGER NOT NULL,
+  verse_end INTEGER,
+  created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_public BOOLEAN DEFAULT true,
+  notes TEXT
+);
+
+CREATE INDEX idx_passages_reference ON passages(reference);
+CREATE INDEX idx_passages_book_chapter ON passages(book, chapter, verse_start);
+CREATE INDEX idx_passages_text ON passages USING GIN(to_tsvector('english', text));
+CREATE INDEX idx_passages_created_by ON passages(created_by);
 ```
 
-### Topic Model
-```javascript
-{
-  name: { type: String, required: true },
-  description: { type: String },
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  isPublic: { type: Boolean, default: true },
-  parentTopic: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic' },
-  color: { type: String, default: '#4285F4' },
-  icon: { type: String, default: 'tag' },
-  passages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Passage' }],
-  sharedWith: [{
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    permission: { type: String, enum: ['view', 'edit'], default: 'view' },
-    addedAt: { type: Date, default: Date.now }
-  }],
-  attribution: {
-    originalUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    copiedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    attributionNotes: String,
-    copiedAt: Date
-  }
-}
+### Passage Highlights Table
+```sql
+CREATE TABLE passage_highlights (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  passage_id UUID NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
+  text TEXT,
+  color VARCHAR(20) DEFAULT 'yellow',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_highlights_passage ON passage_highlights(passage_id);
 ```
 
-### UserPassage Model
-```javascript
-{
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  passage: { type: mongoose.Schema.Types.ObjectId, ref: 'Passage', required: true },
-  topics: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Topic' }],
-  savedAt: { type: Date, default: Date.now },
-  notes: { type: String },
-  isFavorite: { type: Boolean, default: false },
-  highlights: [{
-    text: String,
-    color: { type: String, default: 'yellow' },
-    createdAt: { type: Date, default: Date.now }
-  }],
-  tags: [String],
-  privacy: { type: String, enum: ['public', 'private', 'friends'], default: 'public' }
+### Passage Tags Table
+```sql
+CREATE TABLE passage_tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  passage_id UUID NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
+  tag VARCHAR(100) NOT NULL,
+  UNIQUE(passage_id, tag)
+);
+
+CREATE INDEX idx_passage_tags_passage ON passage_tags(passage_id);
+CREATE INDEX idx_passage_tags_tag ON passage_tags(tag);
+```
+
+### Topic Table
+```sql
+CREATE TABLE topics (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_public BOOLEAN DEFAULT true,
+  parent_topic_id UUID REFERENCES topics(id) ON DELETE SET NULL,
+  color VARCHAR(7) DEFAULT '#4285F4',
+  icon VARCHAR(50) DEFAULT 'tag',
+  original_user_id UUID REFERENCES users(id),
+  copied_from_user_id UUID REFERENCES users(id),
+  attribution_notes TEXT,
+  copied_at TIMESTAMP
+);
+
+CREATE INDEX idx_topics_name ON topics(name);
+CREATE INDEX idx_topics_created_by ON topics(created_by);
+CREATE INDEX idx_topics_search ON topics USING GIN(to_tsvector('english', name || ' ' || COALESCE(description, '')));
+```
+
+### Topic Passages Junction Table
+```sql
+CREATE TABLE topic_passages (
+  topic_id UUID NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+  passage_id UUID NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
+  PRIMARY KEY (topic_id, passage_id)
+);
+
+CREATE INDEX idx_topic_passages_topic ON topic_passages(topic_id);
+CREATE INDEX idx_topic_passages_passage ON topic_passages(passage_id);
+```
+
+### Topic Sharing Table
+```sql
+CREATE TABLE topic_shares (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic_id UUID NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  permission VARCHAR(10) DEFAULT 'view' CHECK (permission IN ('view', 'edit')),
+  added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(topic_id, user_id)
+);
+
+CREATE INDEX idx_topic_shares_topic ON topic_shares(topic_id);
+CREATE INDEX idx_topic_shares_user ON topic_shares(user_id);
+```
+
+### UserPassage Table
+```sql
+CREATE TABLE user_passages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  passage_id UUID NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
+  saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  notes TEXT,
+  is_favorite BOOLEAN DEFAULT false,
+  privacy VARCHAR(10) DEFAULT 'public' CHECK (privacy IN ('public', 'private', 'friends')),
+  UNIQUE(user_id, passage_id)
+);
+
+CREATE INDEX idx_user_passages_user ON user_passages(user_id);
+CREATE INDEX idx_user_passages_passage ON user_passages(passage_id);
+```
+
+### UserPassage Highlights Table
+```sql
+CREATE TABLE user_passage_highlights (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_passage_id UUID NOT NULL REFERENCES user_passages(id) ON DELETE CASCADE,
+  text TEXT,
+  color VARCHAR(20) DEFAULT 'yellow',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_user_passage_highlights ON user_passage_highlights(user_passage_id);
+```
+
+### UserPassage Tags Table
+```sql
+CREATE TABLE user_passage_tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_passage_id UUID NOT NULL REFERENCES user_passages(id) ON DELETE CASCADE,
+  tag VARCHAR(100) NOT NULL,
+  UNIQUE(user_passage_id, tag)
+);
+
+CREATE INDEX idx_user_passage_tags ON user_passage_tags(user_passage_id);
+```
+
+### UserPassage Topics Junction Table
+```sql
+CREATE TABLE user_passage_topics (
+  user_passage_id UUID NOT NULL REFERENCES user_passages(id) ON DELETE CASCADE,
+  topic_id UUID NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_passage_id, topic_id)
+);
+
+CREATE INDEX idx_user_passage_topics ON user_passage_topics(user_passage_id);
+```
+
+### UserTopic Table
+```sql
+CREATE TABLE user_topics (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topic_id UUID NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+  is_public BOOLEAN DEFAULT false,
+  is_shared BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, topic_id)
+);
+
+CREATE INDEX idx_user_topics_user ON user_topics(user_id);
+CREATE INDEX idx_user_topics_topic ON user_topics(topic_id);
+```
+
+### Notification Table
+```sql
+CREATE TABLE notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type VARCHAR(50) NOT NULL CHECK (type IN ('passage_shared', 'topic_copied', 'passage_commented', 'topic_followed', 'system')),
+  title VARCHAR(100) NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT false,
+  related_entity_id UUID,
+  related_entity_type VARCHAR(50) CHECK (related_entity_type IN ('Passage', 'Topic', 'User', 'Comment')),
+  sender_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  link VARCHAR(255)
+);
+
+CREATE INDEX idx_notifications_user ON notifications(user_id, created_at DESC);
+CREATE INDEX idx_notifications_unread ON notifications(user_id, is_read);
+```
+
+### Prisma Schema File
+
+```prisma
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(uuid())
+  username              String    @unique @db.VarChar(50)
+  email                 String    @unique @db.VarChar(255)
+  password              String    @db.VarChar(255)
+  name                  String?   @db.VarChar(100)
+  bio                   String?
+  profilePicture        String    @default("default-profile.png") @map("profile_picture") @db.VarChar(255)
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  lastLogin             DateTime? @map("last_login")
+  isActive              Boolean   @default(true) @map("is_active")
+  sharePassages         Boolean   @default(true) @map("share_passages")
+  shareTopics           Boolean   @default(true) @map("share_topics")
+  shareProfile          Boolean   @default(true) @map("share_profile")
+  emailNotifications    Boolean   @default(true) @map("email_notifications")
+  passageSharedNotify   Boolean   @default(true) @map("passage_shared_notify")
+  topicCopiedNotify     Boolean   @default(true) @map("topic_copied_notify")
+  
+  passages              Passage[]
+  topics                Topic[]
+  userPassages          UserPassage[]
+  userTopics            UserTopic[]
+  notifications         Notification[]
+  topicShares           TopicShare[]
+  
+  @@map("users")
+}
+
+model Passage {
+  id            String    @id @default(uuid())
+  reference     String    @db.VarChar(255)
+  text          String
+  version       String    @default("ESV") @db.VarChar(10)
+  language      String    @default("en") @db.VarChar(5)
+  book          String    @db.VarChar(50)
+  chapter       Int
+  verseStart    Int       @map("verse_start")
+  verseEnd      Int?      @map("verse_end")
+  createdBy     String    @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  isPublic      Boolean   @default(true) @map("is_public")
+  notes         String?
+  
+  user          User      @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  highlights    PassageHighlight[]
+  tags          PassageTag[]
+  topics        TopicPassage[]
+  userPassages  UserPassage[]
+  
+  @@index([reference])
+  @@index([book, chapter, verseStart])
+  @@map("passages")
+}
+
+model PassageHighlight {
+  id          String    @id @default(uuid())
+  passageId   String    @map("passage_id")
+  text        String?
+  color       String    @default("yellow") @db.VarChar(20)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  
+  passage     Passage   @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  
+  @@map("passage_highlights")
+}
+
+model PassageTag {
+  id          String    @id @default(uuid())
+  passageId   String    @map("passage_id")
+  tag         String    @db.VarChar(100)
+  
+  passage     Passage   @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  
+  @@unique([passageId, tag])
+  @@map("passage_tags")
+}
+
+model Topic {
+  id              String    @id @default(uuid())
+  name            String    @db.VarChar(100)
+  description     String?
+  createdBy       String    @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  isPublic        Boolean   @default(true) @map("is_public")
+  parentTopicId   String?   @map("parent_topic_id")
+  color           String    @default("#4285F4") @db.VarChar(7)
+  icon            String    @default("tag") @db.VarChar(50)
+  originalUserId  String?   @map("original_user_id")
+  copiedFromUserId String?  @map("copied_from_user_id")
+  attributionNotes String?  @map("attribution_notes")
+  copiedAt        DateTime? @map("copied_at")
+  
+  user            User      @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  parentTopic     Topic?    @relation("TopicHierarchy", fields: [parentTopicId], references: [id], onDelete: SetNull)
+  childTopics     Topic[]   @relation("TopicHierarchy")
+  passages        TopicPassage[]
+  userTopics      UserTopic[]
+  sharedWith      TopicShare[]
+  
+  @@index([name])
+  @@index([createdBy])
+  @@map("topics")
+}
+
+model TopicPassage {
+  topicId     String    @map("topic_id")
+  passageId   String    @map("passage_id")
+  
+  topic       Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  passage     Passage   @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  
+  @@id([topicId, passageId])
+  @@map("topic_passages")
+}
+
+model TopicShare {
+  id          String    @id @default(uuid())
+  topicId     String    @map("topic_id")
+  userId      String    @map("user_id")
+  permission  String    @default("view") @db.VarChar(10)
+  addedAt     DateTime  @default(now()) @map("added_at")
+  
+  topic       Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([topicId, userId])
+  @@map("topic_shares")
+}
+
+model UserPassage {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  passageId   String    @map("passage_id")
+  savedAt     DateTime  @default(now()) @map("saved_at")
+  notes       String?
+  isFavorite  Boolean   @default(false) @map("is_favorite")
+  privacy     String    @default("public") @db.VarChar(10)
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passage     Passage   @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  highlights  UserPassageHighlight[]
+  tags        UserPassageTag[]
+  topics      UserPassageTopic[]
+  
+  @@unique([userId, passageId])
+  @@map("user_passages")
+}
+
+model UserPassageHighlight {
+  id              String    @id @default(uuid())
+  userPassageId   String    @map("user_passage_id")
+  text            String?
+  color           String    @default("yellow") @db.VarChar(20)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  
+  userPassage     UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
+  
+  @@map("user_passage_highlights")
+}
+
+model UserPassageTag {
+  id              String    @id @default(uuid())
+  userPassageId   String    @map("user_passage_id")
+  tag             String    @db.VarChar(100)
+  
+  userPassage     UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
+  
+  @@unique([userPassageId, tag])
+  @@map("user_passage_tags")
+}
+
+model UserPassageTopic {
+  userPassageId   String    @map("user_passage_id")
+  topicId         String    @map("topic_id")
+  
+  userPassage     UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
+  topic           Topic      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  
+  @@id([userPassageId, topicId])
+  @@map("user_passage_topics")
+}
+
+model UserTopic {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  topicId     String    @map("topic_id")
+  isPublic    Boolean   @default(false) @map("is_public")
+  isShared    Boolean   @default(false) @map("is_shared")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic       Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, topicId])
+  @@map("user_topics")
+}
+
+model Notification {
+  id                String    @id @default(uuid())
+  userId            String    @map("user_id")
+  type              String    @db.VarChar(50)
+  title             String    @db.VarChar(100)
+  message           String
+  isRead            Boolean   @default(false) @map("is_read")
+  relatedEntityId   String?   @map("related_entity_id")
+  relatedEntityType String?   @map("related_entity_type")
+  senderId          String?   @map("sender_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  link              String?   @db.VarChar(255)
+  
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
 }
 ```
 
@@ -590,7 +970,7 @@ PORT=5000
 NODE_ENV=development
 
 # Database configuration
-MONGODB_URI=mongodb://localhost:27017/personal_concordance
+DATABASE_URL=postgresql://postgres:password@localhost:5432/personal_concordance
 
 # JWT configuration
 JWT_SECRET=your_secure_jwt_secret_here
@@ -602,6 +982,30 @@ MAX_FILE_SIZE=10485760
 
 # Frontend configuration
 CLIENT_URL=http://localhost:3000
+```
+
+### Database Connection Options
+
+The `DATABASE_URL` follows the PostgreSQL connection string format:
+```
+postgresql://[user]:[password]@[host]:[port]/[database]?[options]
+```
+
+Example configurations:
+
+**Local Development:**
+```
+DATABASE_URL=postgresql://postgres:password@localhost:5432/personal_concordance
+```
+
+**Production with SSL:**
+```
+DATABASE_URL=postgresql://dbuser:secretpass@db.example.com:5432/personal_concordance?sslmode=require
+```
+
+**Connection Pooling (for serverless):**
+```
+DATABASE_URL=postgresql://postgres:password@localhost:5432/personal_concordance?pgbouncer=true
 ```
 
 ### Supported Bible Versions
@@ -685,17 +1089,21 @@ The application supports the following languages:
 ### Troubleshooting
 
 **Common Issues:**
-- **MongoDB connection failed**: Ensure MongoDB is running and URI is correct
+- **PostgreSQL connection failed**: Ensure PostgreSQL is running and DATABASE_URL is correct
 - **Authentication errors**: Check JWT secret and token expiration
 - **File upload failures**: Verify upload directory permissions
 - **CORS issues**: Check client URL in environment variables
+- **Migration errors**: Run `npx prisma migrate reset` to reset the database
+- **Prisma client issues**: Run `npx prisma generate` to regenerate the client
 
 ### Development Tips
 
 - Use `npm run dev` for simultaneous server and client development
-- Enable MongoDB debugging with `DEBUG=mongoose*`
+- Use Prisma Studio to view and edit data: `npx prisma studio`
 - Use Postman or Insomnia for API testing
 - Check browser console and server logs for errors
+- Run `npx prisma db push` for quick schema prototyping
+- Use `npx prisma migrate dev --name description` for creating migrations
 
 ### Contributing
 

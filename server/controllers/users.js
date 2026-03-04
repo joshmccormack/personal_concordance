@@ -1,14 +1,27 @@
-const User = require('../models/User');
-const Passage = require('../models/Passage');
-const Topic = require('../models/Topic');
-const UserPassage = require('../models/UserPassage');
+const { PrismaClient } = require('@prisma/client');
 const asyncHandler = require('express-async-handler');
+
+const prisma = new PrismaClient();
 
 // @desc    Get user by ID
 // @route   GET /api/users/:id
 // @access  Public
 const getUserById = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select('-password');
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      name: true,
+      bio: true,
+      profilePicture: true,
+      createdAt: true,
+      sharePassages: true,
+      shareTopics: true,
+      shareProfile: true
+    }
+  });
   
   if (!user) {
     res.status(404);
@@ -22,7 +35,21 @@ const getUserById = asyncHandler(async (req, res) => {
 // @route   GET /api/users/:id/profile
 // @access  Public
 const getUserProfile = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select('-password');
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      name: true,
+      bio: true,
+      profilePicture: true,
+      createdAt: true,
+      sharePassages: true,
+      shareTopics: true,
+      shareProfile: true
+    }
+  });
   
   if (!user) {
     res.status(404);
@@ -30,8 +57,12 @@ const getUserProfile = asyncHandler(async (req, res) => {
   }
   
   // Get basic stats
-  const passageCount = await UserPassage.countDocuments({ user: user._id });
-  const topicCount = await Topic.countDocuments({ createdBy: user._id });
+  const passageCount = await prisma.userPassage.count({
+    where: { userId: user.id }
+  });
+  const topicCount = await prisma.topic.count({
+    where: { createdBy: user.id }
+  });
   
   res.json({
     user,
@@ -46,7 +77,9 @@ const getUserProfile = asyncHandler(async (req, res) => {
 // @route   PUT /api/users/:id
 // @access  Private
 const updateUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id }
+  });
   
   if (!user) {
     res.status(404);
@@ -54,44 +87,42 @@ const updateUser = asyncHandler(async (req, res) => {
   }
   
   // Check if user is updating their own profile
-  if (user._id.toString() !== req.user._id.toString()) {
+  if (user.id !== req.user.id) {
     res.status(403);
     throw new Error('Not authorized to update this user');
   }
   
-  // Update user fields
-  user.username = req.body.username || user.username;
-  user.email = req.body.email || user.email;
-  user.name = req.body.name || user.name;
-  user.bio = req.body.bio || user.bio;
-  
-  // Update privacy settings if provided
-  if (req.body.privacySettings) {
-    user.privacySettings = {
-      ...user.privacySettings,
-      ...req.body.privacySettings
-    };
-  }
-  
-  // Update notification settings if provided
-  if (req.body.notificationSettings) {
-    user.notificationSettings = {
-      ...user.notificationSettings,
-      ...req.body.notificationSettings
-    };
-  }
-  
-  const updatedUser = await user.save();
-  
-  res.json({
-    _id: updatedUser._id,
-    username: updatedUser.username,
-    email: updatedUser.email,
-    name: updatedUser.name,
-    bio: updatedUser.bio,
-    privacySettings: updatedUser.privacySettings,
-    notificationSettings: updatedUser.notificationSettings
+  // Update user
+  const updatedUser = await prisma.user.update({
+    where: { id: req.params.id },
+    data: {
+      username: req.body.username || user.username,
+      email: req.body.email || user.email,
+      name: req.body.name !== undefined ? req.body.name : user.name,
+      bio: req.body.bio !== undefined ? req.body.bio : user.bio,
+      sharePassages: req.body.privacySettings?.sharePassages ?? user.sharePassages,
+      shareTopics: req.body.privacySettings?.shareTopics ?? user.shareTopics,
+      shareProfile: req.body.privacySettings?.shareProfile ?? user.shareProfile,
+      emailNotifications: req.body.notificationSettings?.emailNotifications ?? user.emailNotifications,
+      passageSharedNotify: req.body.notificationSettings?.passageShared ?? user.passageSharedNotify,
+      topicCopiedNotify: req.body.notificationSettings?.topicCopied ?? user.topicCopiedNotify
+    },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      name: true,
+      bio: true,
+      sharePassages: true,
+      shareTopics: true,
+      shareProfile: true,
+      emailNotifications: true,
+      passageSharedNotify: true,
+      topicCopiedNotify: true
+    }
   });
+  
+  res.json(updatedUser);
 });
 
 // @desc    Get user's saved passages
@@ -100,7 +131,9 @@ const updateUser = asyncHandler(async (req, res) => {
 const getUserPassages = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
   
-  const user = await User.findById(req.params.id);
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id }
+  });
   
   if (!user) {
     res.status(404);
@@ -108,25 +141,40 @@ const getUserPassages = asyncHandler(async (req, res) => {
   }
   
   // Check privacy settings
-  if (!user.privacySettings.sharePassages && user._id.toString() !== req.user?._id.toString()) {
+  if (!user.sharePassages && user.id !== req.user?.id) {
     res.status(403);
     throw new Error('This user has disabled passage sharing');
   }
   
-  const userPassages = await UserPassage.find({ user: user._id })
-    .populate('passage')
-    .populate('topics')
-    .sort({ savedAt: -1 })
-    .limit(limit * 1)
-    .skip((page - 1) * limit)
-    .exec();
+  const userPassages = await prisma.userPassage.findMany({
+    where: { userId: user.id },
+    include: {
+      passage: true,
+      topics: {
+        include: {
+          topic: true
+        }
+      }
+    },
+    orderBy: { savedAt: 'desc' },
+    skip: (parseInt(page) - 1) * parseInt(limit),
+    take: parseInt(limit)
+  });
   
-  const count = await UserPassage.countDocuments({ user: user._id });
+  const count = await prisma.userPassage.count({
+    where: { userId: user.id }
+  });
+  
+  // Transform topics to match expected format
+  const transformedPassages = userPassages.map(up => ({
+    ...up,
+    topics: up.topics.map(t => t.topic)
+  }));
   
   res.json({
-    userPassages,
-    totalPages: Math.ceil(count / limit),
-    currentPage: page
+    userPassages: transformedPassages,
+    totalPages: Math.ceil(count / parseInt(limit)),
+    currentPage: parseInt(page)
   });
 });
 
@@ -136,7 +184,9 @@ const getUserPassages = asyncHandler(async (req, res) => {
 const getUserTopics = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
   
-  const user = await User.findById(req.params.id);
+  const user = await prisma.user.findUnique({
+    where: { id: req.params.id }
+  });
   
   if (!user) {
     res.status(404);
@@ -144,24 +194,39 @@ const getUserTopics = asyncHandler(async (req, res) => {
   }
   
   // Check privacy settings
-  if (!user.privacySettings.shareTopics && user._id.toString() !== req.user?._id.toString()) {
+  if (!user.shareTopics && user.id !== req.user?.id) {
     res.status(403);
     throw new Error('This user has disabled topic sharing');
   }
   
-  const topics = await Topic.find({ createdBy: user._id })
-    .populate('passages')
-    .sort({ createdAt: -1 })
-    .limit(limit * 1)
-    .skip((page - 1) * limit)
-    .exec();
+  const topics = await prisma.topic.findMany({
+    where: { createdBy: user.id },
+    include: {
+      passages: {
+        include: {
+          passage: true
+        }
+      }
+    },
+    orderBy: { createdAt: 'desc' },
+    skip: (parseInt(page) - 1) * parseInt(limit),
+    take: parseInt(limit)
+  });
   
-  const count = await Topic.countDocuments({ createdBy: user._id });
+  const count = await prisma.topic.count({
+    where: { createdBy: user.id }
+  });
+  
+  // Transform passages to match expected format
+  const transformedTopics = topics.map(t => ({
+    ...t,
+    passages: t.passages.map(p => p.passage)
+  }));
   
   res.json({
-    topics,
-    totalPages: Math.ceil(count / limit),
-    currentPage: page
+    topics: transformedTopics,
+    totalPages: Math.ceil(count / parseInt(limit)),
+    currentPage: parseInt(page)
   });
 });
 

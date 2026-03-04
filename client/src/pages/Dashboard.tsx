@@ -18,13 +18,13 @@ const Dashboard: React.FC = () => {
         setLoading(true);
         setError(null);
         
-        if (!user?._id) throw new Error('User not authenticated');
+        if (!user?.id) throw new Error('User not authenticated');
         
         // Fetch recent passages
-        const passagesResponse = await api.getUserPassages(user._id, 1, 6);
+        const passagesResponse = await api.getUserPassages(user.id, 1, 6);
         
         // Fetch recent topics
-        const topicsResponse = await api.getUserTopics(user._id, 1, 6);
+        const topicsResponse = await api.getUserTopics(user.id, 1, 6);
         
         if (passagesResponse.success && passagesResponse.data) {
           setRecentPassages(passagesResponse.data);

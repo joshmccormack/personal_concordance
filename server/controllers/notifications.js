@@ -1,22 +1,26 @@
-const Notification = require('../models/Notification');
-const User = require('../models/User');
+const { PrismaClient } = require('@prisma/client');
 const errorHandler = require('../utils/errorHandler');
+
+const prisma = new PrismaClient();
 
 // Create a new notification
 const createNotification = async (req, res) => {
   try {
-    const { userId, type, message, referenceId, referenceType } = req.body;
+    const { userId, type, message, referenceId, referenceType, title, senderId, link } = req.body;
     
-    const notification = new Notification({
-      userId,
-      type,
-      message,
-      referenceId,
-      referenceType,
-      createdBy: req.user.id
+    const notification = await prisma.notification.create({
+      data: {
+        userId,
+        type,
+        message,
+        title: title || 'New Notification',
+        relatedEntityId: referenceId,
+        relatedEntityType: referenceType,
+        senderId,
+        link
+      }
     });
     
-    await notification.save();
     res.status(201).json(notification);
   } catch (error) {
     errorHandler.handleError(res, error);
@@ -34,24 +38,30 @@ const getUserNotifications = async (req, res) => {
       return res.status(403).json({ message: 'Unauthorized' });
     }
     
-    const query = { userId };
-    if (unreadOnly) {
-      query.isRead = false;
+    const where = { userId };
+    if (unreadOnly === 'true') {
+      where.isRead = false;
     }
     
-    const notifications = await Notification.find(query)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
-      .populate('createdBy', 'username email');
+    const notifications = await prisma.notification.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (parseInt(page) - 1) * parseInt(limit),
+      take: parseInt(limit),
+      include: {
+        sender: {
+          select: { id: true, username: true, email: true }
+        }
+      }
+    });
     
-    const total = await Notification.countDocuments(query);
+    const total = await prisma.notification.count({ where });
     
     res.json({
       notifications,
       total,
       page: parseInt(page),
-      pages: Math.ceil(total / limit)
+      pages: Math.ceil(total / parseInt(limit))
     });
   } catch (error) {
     errorHandler.handleError(res, error);
@@ -63,20 +73,24 @@ const markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const notification = await Notification.findById(id);
+    const notification = await prisma.notification.findUnique({
+      where: { id }
+    });
     if (!notification) {
       return res.status(404).json({ message: 'Notification not found' });
     }
     
     // Check if user is authorized to mark this notification as read
-    if (req.user.id !== notification.userId.toString() && req.user.role !== 'admin') {
+    if (req.user.id !== notification.userId && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Unauthorized' });
     }
     
-    notification.isRead = true;
-    await notification.save();
+    const updatedNotification = await prisma.notification.update({
+      where: { id },
+      data: { isRead: true }
+    });
     
-    res.json(notification);
+    res.json(updatedNotification);
   } catch (error) {
     errorHandler.handleError(res, error);
   }
@@ -92,10 +106,10 @@ const markAllAsRead = async (req, res) => {
       return res.status(403).json({ message: 'Unauthorized' });
     }
     
-    await Notification.updateMany(
-      { userId, isRead: false },
-      { $set: { isRead: true } }
-    );
+    await prisma.notification.updateMany({
+      where: { userId, isRead: false },
+      data: { isRead: true }
+    });
     
     res.json({ message: 'All notifications marked as read' });
   } catch (error) {
@@ -108,17 +122,22 @@ const deleteNotification = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const notification = await Notification.findById(id);
+    const notification = await prisma.notification.findUnique({
+      where: { id }
+    });
     if (!notification) {
       return res.status(404).json({ message: 'Notification not found' });
     }
     
     // Check if user is authorized to delete this notification
-    if (req.user.id !== notification.userId.toString() && req.user.role !== 'admin') {
+    if (req.user.id !== notification.userId && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Unauthorized' });
     }
     
-    await notification.remove();
+    await prisma.notification.delete({
+      where: { id }
+    });
+    
     res.json({ message: 'Notification deleted successfully' });
   } catch (error) {
     errorHandler.handleError(res, error);
@@ -135,9 +154,8 @@ const getNotificationCount = async (req, res) => {
       return res.status(403).json({ message: 'Unauthorized' });
     }
     
-    const count = await Notification.countDocuments({
-      userId,
-      isRead: false
+    const count = await prisma.notification.count({
+      where: { userId, isRead: false }
     });
     
     res.json({ count });

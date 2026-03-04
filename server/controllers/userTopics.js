@@ -1,7 +1,5 @@
-const UserTopic = require('../models/UserTopic');
-const Topic = require('../models/Topic');
-const User = require('../models/User');
-const ErrorHandler = require('../utils/errorHandler');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 // Get all topics for a specific user
 const getUserTopics = async (req, res, next) => {
@@ -10,33 +8,47 @@ const getUserTopics = async (req, res, next) => {
     const { page = 1, limit = 10, search = '' } = req.query;
 
     // Validate user exists
-    const user = await User.findById(userId);
+    const user = await prisma.user.findUnique({
+      where: { id: userId }
+    });
     if (!user) {
-      return next(new ErrorHandler('User not found', 404));
+      return res.status(404).json({ message: 'User not found' });
     }
 
     // Build query
-    const query = { user: userId };
+    const query = { userId };
+    let includeSearch = {};
+    
     if (search) {
-      const topics = await Topic.find({
-        $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { description: { $regex: search, $options: 'i' } }
-        ]
-      });
-      const topicIds = topics.map(topic => topic._id);
-      query.topic = { $in: topicIds };
+      includeSearch = {
+        topic: {
+          where: {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } }
+            ]
+          }
+        }
+      };
     }
 
     // Get user topics with pagination
-    const userTopics = await UserTopic.find(query)
-      .populate('topic')
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit));
+    const userTopics = await prisma.userTopic.findMany({
+      where: query,
+      include: {
+        topic: true
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: parseInt(limit),
+      ...includeSearch
+    });
 
     // Get total count for pagination
-    const total = await UserTopic.countDocuments(query);
+    const total = await prisma.userTopic.count({
+      where: query,
+      ...includeSearch
+    });
 
     res.status(200).json({
       success: true,
@@ -49,7 +61,7 @@ const getUserTopics = async (req, res, next) => {
       }
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -58,12 +70,16 @@ const getUserTopic = async (req, res, next) => {
   try {
     const { userId, topicId } = req.params;
 
-    const userTopic = await UserTopic.findOne({ user: userId, topic: topicId })
-      .populate('topic')
-      .populate('user');
+    const userTopic = await prisma.userTopic.findFirst({
+      where: { userId, topicId },
+      include: {
+        topic: true,
+        user: true
+      }
+    });
 
     if (!userTopic) {
-      return next(new ErrorHandler('User topic relationship not found', 404));
+      return res.status(404).json({ message: 'User topic relationship not found' });
     }
 
     res.status(200).json({
@@ -71,7 +87,7 @@ const getUserTopic = async (req, res, next) => {
       data: userTopic
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -82,39 +98,45 @@ const createUserTopic = async (req, res, next) => {
     const { topicId, isPublic = false, isShared = false } = req.body;
 
     // Validate user exists
-    const user = await User.findById(userId);
+    const user = await prisma.user.findUnique({
+      where: { id: userId }
+    });
     if (!user) {
-      return next(new ErrorHandler('User not found', 404));
+      return res.status(404).json({ message: 'User not found' });
     }
 
     // Validate topic exists
-    const topic = await Topic.findById(topicId);
+    const topic = await prisma.topic.findUnique({
+      where: { id: topicId }
+    });
     if (!topic) {
-      return next(new ErrorHandler('Topic not found', 404));
+      return res.status(404).json({ message: 'Topic not found' });
     }
 
     // Check if relationship already exists
-    const existingUserTopic = await UserTopic.findOne({ user: userId, topic: topicId });
+    const existingUserTopic = await prisma.userTopic.findFirst({
+      where: { userId, topicId }
+    });
     if (existingUserTopic) {
-      return next(new ErrorHandler('User already has this topic', 400));
+      return res.status(400).json({ message: 'User already has this topic' });
     }
 
     // Create new user topic relationship
-    const userTopic = new UserTopic({
-      user: userId,
-      topic: topicId,
-      isPublic,
-      isShared
+    const userTopic = await prisma.userTopic.create({
+      data: {
+        userId,
+        topicId,
+        isPublic,
+        isShared
+      }
     });
-
-    await userTopic.save();
 
     res.status(201).json({
       success: true,
       data: userTopic
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -124,28 +146,35 @@ const updateUserTopic = async (req, res, next) => {
     const { userId, topicId } = req.params;
     const { isPublic, isShared } = req.body;
 
-    const userTopic = await UserTopic.findOne({ user: userId, topic: topicId });
+    const userTopic = await prisma.userTopic.findFirst({
+      where: { userId, topicId }
+    });
 
     if (!userTopic) {
-      return next(new ErrorHandler('User topic relationship not found', 404));
+      return res.status(404).json({ message: 'User topic relationship not found' });
     }
 
     // Update fields if provided
+    const updateData = {};
     if (isPublic !== undefined) {
-      userTopic.isPublic = isPublic;
+      updateData.isPublic = isPublic;
     }
     if (isShared !== undefined) {
-      userTopic.isShared = isShared;
+      updateData.isShared = isShared;
     }
+    updateData.updatedAt = new Date();
 
-    await userTopic.save();
+    const updatedUserTopic = await prisma.userTopic.update({
+      where: { id: userTopic.id },
+      data: updateData
+    });
 
     res.status(200).json({
       success: true,
-      data: userTopic
+      data: updatedUserTopic
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -154,18 +183,24 @@ const deleteUserTopic = async (req, res, next) => {
   try {
     const { userId, topicId } = req.params;
 
-    const userTopic = await UserTopic.findOneAndDelete({ user: userId, topic: topicId });
+    const userTopic = await prisma.userTopic.findFirst({
+      where: { userId, topicId }
+    });
 
     if (!userTopic) {
-      return next(new ErrorHandler('User topic relationship not found', 404));
+      return res.status(404).json({ message: 'User topic relationship not found' });
     }
+
+    await prisma.userTopic.delete({
+      where: { id: userTopic.id }
+    });
 
     res.status(200).json({
       success: true,
       message: 'User topic relationship deleted successfully'
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -176,28 +211,41 @@ const getPublicTopics = async (req, res, next) => {
 
     // Build query for public topics
     const query = { isPublic: true };
+    let includeSearch = {};
 
     if (search) {
-      const topics = await Topic.find({
-        $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { description: { $regex: search, $options: 'i' } }
-        ]
-      });
-      const topicIds = topics.map(topic => topic._id);
-      query.topic = { $in: topicIds };
+      includeSearch = {
+        topic: {
+          where: {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } }
+            ]
+          }
+        }
+      };
     }
 
     // Get public user topics with pagination
-    const userTopics = await UserTopic.find(query)
-      .populate('topic')
-      .populate('user', 'username email')
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit));
+    const userTopics = await prisma.userTopic.findMany({
+      where: query,
+      include: {
+        topic: true,
+        user: {
+          select: { username: true, email: true }
+        }
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: parseInt(limit),
+      ...includeSearch
+    });
 
     // Get total count for pagination
-    const total = await UserTopic.countDocuments(query);
+    const total = await prisma.userTopic.count({
+      where: query,
+      ...includeSearch
+    });
 
     res.status(200).json({
       success: true,
@@ -210,7 +258,7 @@ const getPublicTopics = async (req, res, next) => {
       }
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -222,38 +270,36 @@ const copyUserTopic = async (req, res, next) => {
     const { copyPassages = false } = req.body;
 
     // Find the original user topic relationship
-    const originalUserTopic = await UserTopic.findOne({ topic: topicId, isPublic: true })
-      .populate('topic');
+    const originalUserTopic = await prisma.userTopic.findFirst({
+      where: { topicId, isPublic: true },
+      include: { topic: true }
+    });
 
     if (!originalUserTopic) {
-      return next(new ErrorHandler('Public topic not found', 404));
+      return res.status(404).json({ message: 'Public topic not found' });
     }
 
     // Check if current user already has this topic
-    const existingUserTopic = await UserTopic.findOne({
-      user: currentUserId,
-      topic: topicId
+    const existingUserTopic = await prisma.userTopic.findFirst({
+      where: {
+        userId: currentUserId,
+        topicId
+      }
     });
 
     if (existingUserTopic) {
-      return next(new ErrorHandler('You already have this topic', 400));
+      return res.status(400).json({ message: 'You already have this topic' });
     }
 
     // Create new user topic relationship for current user
-    const newUserTopic = new UserTopic({
-      user: currentUserId,
-      topic: originalUserTopic.topic._id,
-      isPublic: false, // Default to private when copying
-      isShared: false
+    const newUserTopic = await prisma.userTopic.create({
+      data: {
+        userId: currentUserId,
+        topicId: originalUserTopic.topicId,
+        isPublic: false, // Default to private when copying
+        isShared: false
+      }
     });
-
-    await newUserTopic.save();
-
-    // If requested, copy passages associated with this topic
-    if (copyPassages) {
-      // This would be handled by a separate service or controller
-      // For now, we'll just return the new user topic
-    }
 
     res.status(201).json({
       success: true,
@@ -261,7 +307,7 @@ const copyUserTopic = async (req, res, next) => {
       message: 'Topic copied to your concordance successfully'
     });
   } catch (error) {
-    next(new ErrorHandler(error.message, 500));
+    res.status(500).json({ message: error.message });
   }
 };
 

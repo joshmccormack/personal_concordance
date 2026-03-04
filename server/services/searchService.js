@@ -1,7 +1,5 @@
-const Passage = require('../models/Passage');
-const Topic = require('../models/Topic');
-const User = require('../models/User');
-const UserPassage = require('../models/UserPassage');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 class SearchService {
   
@@ -10,38 +8,56 @@ class SearchService {
     const { page = 1, limit = 20, includePrivate = false } = options;
     
     // Build the base query
-    let baseQuery = {
-      $text: { $search: query }
+    const where = {
+      OR: [
+        { text: { contains: query, mode: 'insensitive' } },
+        { reference: { contains: query, mode: 'insensitive' } }
+      ]
     };
     
     // If not including private passages, only show public ones
     if (!includePrivate) {
-      baseQuery.isPublic = true;
+      where.isPublic = true;
     }
     
     // Find passages matching the query
-    const passages = await Passage.find(baseQuery)
-      .sort({ _id: -1 }) // Sort by most recent
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('createdBy', 'username name');
+    const passages = await prisma.passage.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        user: {
+          select: { id: true, username: true, name: true }
+        }
+      }
+    });
     
     // Get total count for pagination
-    const total = await Passage.countDocuments(baseQuery);
+    const total = await prisma.passage.count({ where });
     
     // For each passage, check if the current user has saved it
     const passagesWithUserData = await Promise.all(passages.map(async (passage) => {
       const userPassage = userId 
-        ? await UserPassage.findOne({ 
-            user: userId, 
-            passage: passage._id 
-          }).populate('topics')
+        ? await prisma.userPassage.findUnique({
+            where: {
+              userId_passageId: {
+                userId,
+                passageId: passage.id
+              }
+            },
+            include: {
+              topics: {
+                include: { topic: true }
+              }
+            }
+          })
         : null;
       
       return {
-        ...passage.toObject(),
+        ...passage,
         savedByUser: !!userPassage,
-        userTopics: userPassage ? userPassage.topics : [],
+        userTopics: userPassage ? userPassage.topics.map(t => t.topic) : [],
         userNotes: userPassage ? userPassage.notes : null
       };
     }));
@@ -68,61 +84,79 @@ class SearchService {
     } = filters;
     
     // Build the query
-    let baseQuery = {};
+    const where = {};
     
     if (query) {
-      baseQuery.$text = { $search: query };
+      where.OR = [
+        { text: { contains: query, mode: 'insensitive' } },
+        { reference: { contains: query, mode: 'insensitive' } }
+      ];
     }
     
     // Apply filters
     if (book) {
-      baseQuery.book = { $regex: new RegExp(book, 'i') };
+      where.book = { contains: book, mode: 'insensitive' };
     }
     
     if (version) {
-      baseQuery.version = version;
+      where.version = version;
     }
     
     if (language) {
-      baseQuery.language = language;
+      where.language = language;
     }
     
     if (minChapter || maxChapter) {
-      baseQuery.chapter = {};
-      if (minChapter) baseQuery.chapter.$gte = parseInt(minChapter);
-      if (maxChapter) baseQuery.chapter.$lte = parseInt(maxChapter);
+      where.chapter = {};
+      if (minChapter) where.chapter.gte = parseInt(minChapter);
+      if (maxChapter) where.chapter.lte = parseInt(maxChapter);
     }
     
     if (filterUserId) {
-      baseQuery.createdBy = filterUserId;
+      where.createdBy = filterUserId;
     }
     
     if (!includePrivate) {
-      baseQuery.isPublic = true;
+      where.isPublic = true;
     }
     
     // Find passages
-    const passages = await Passage.find(baseQuery)
-      .sort({ _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('createdBy', 'username name');
+    const passages = await prisma.passage.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        user: {
+          select: { id: true, username: true, name: true }
+        }
+      }
+    });
     
-    const total = await Passage.countDocuments(baseQuery);
+    const total = await prisma.passage.count({ where });
     
     // Enhance with user data
     const passagesWithUserData = await Promise.all(passages.map(async (passage) => {
       const userPassage = userId 
-        ? await UserPassage.findOne({ 
-            user: userId, 
-            passage: passage._id 
-          }).populate('topics')
+        ? await prisma.userPassage.findUnique({
+            where: {
+              userId_passageId: {
+                userId,
+                passageId: passage.id
+              }
+            },
+            include: {
+              topics: {
+                include: { topic: true }
+              }
+            }
+          })
         : null;
       
       return {
-        ...passage.toObject(),
+        ...passage,
         savedByUser: !!userPassage,
-        userTopics: userPassage ? userPassage.topics : [],
+        userTopics: userPassage ? userPassage.topics.map(t => t.topic) : [],
         userNotes: userPassage ? userPassage.notes : null
       };
     }));
@@ -139,36 +173,52 @@ class SearchService {
   static async searchTopics(query, userId, options = {}) {
     const { page = 1, limit = 20, includePrivate = false } = options;
     
-    let baseQuery = {
-      $text: { $search: query }
+    const where = {
+      OR: [
+        { name: { contains: query, mode: 'insensitive' } },
+        { description: { contains: query, mode: 'insensitive' } }
+      ]
     };
     
     if (!includePrivate) {
-      baseQuery.isPublic = true;
+      where.isPublic = true;
     }
     
-    const topics = await Topic.find(baseQuery)
-      .sort({ _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('createdBy', 'username name')
-      .populate('passages');
+    const topics = await prisma.topic.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        user: {
+          select: { id: true, username: true, name: true }
+        },
+        passages: {
+          include: {
+            passage: true
+          }
+        }
+      }
+    });
     
-    const total = await Topic.countDocuments(baseQuery);
+    const total = await prisma.topic.count({ where });
     
     // Enhance with user data
     const topicsWithUserData = await Promise.all(topics.map(async (topic) => {
       const userTopic = userId 
-        ? await Topic.findOne({ 
-            _id: topic._id,
-            'sharedWith.user': userId 
+        ? await prisma.topicShare.findFirst({
+            where: {
+              topicId: topic.id,
+              userId
+            }
           })
         : null;
       
       return {
-        ...topic.toObject(),
+        ...topic,
+        passages: topic.passages.map(p => p.passage),
         sharedWithUser: !!userTopic,
-        permission: userTopic ? userTopic.sharedWith.find(s => s.user.toString() === userId.toString())?.permission : null
+        permission: userTopic ? userTopic.permission : null
       };
     }));
     
@@ -184,25 +234,30 @@ class SearchService {
   static async searchUsers(query, options = {}) {
     const { page = 1, limit = 20 } = options;
     
-    const users = await User.find({
-      $or: [
-        { username: { $regex: query, $options: 'i' } },
-        { name: { $regex: query, $options: 'i' } },
-        { email: { $regex: query, $options: 'i' } }
+    const where = {
+      OR: [
+        { username: { contains: query, mode: 'insensitive' } },
+        { name: { contains: query, mode: 'insensitive' } },
+        { email: { contains: query, mode: 'insensitive' } }
       ]
-    })
-    .select('username name email bio profilePicture')
-    .sort({ _id: -1 })
-    .skip((page - 1) * limit)
-    .limit(limit);
+    };
     
-    const total = await User.countDocuments({
-      $or: [
-        { username: { $regex: query, $options: 'i' } },
-        { name: { $regex: query, $options: 'i' } },
-        { email: { $regex: query, $options: 'i' } }
-      ]
+    const users = await prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        email: true,
+        bio: true,
+        profilePicture: true
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit
     });
+    
+    const total = await prisma.user.count({ where });
     
     return {
       results: users,
@@ -216,16 +271,10 @@ class SearchService {
   static async getPassagesByTopic(topicId, userId, options = {}) {
     const { page = 1, limit = 20 } = options;
     
-    // Find the topic and populate passages
-    const topic = await Topic.findById(topicId)
-      .populate({
-        path: 'passages',
-        options: { 
-          sort: { _id: -1 },
-          skip: (page - 1) * limit,
-          limit: limit 
-        }
-      });
+    // Find the topic
+    const topic = await prisma.topic.findUnique({
+      where: { id: topicId }
+    });
     
     if (!topic) {
       throw new Error('Topic not found');
@@ -235,8 +284,10 @@ class SearchService {
     if (!topic.isPublic) {
       // If topic is private, check if user has access
       const hasAccess = userId && (
-        topic.createdBy.toString() === userId.toString() ||
-        topic.sharedWith.some(s => s.user.toString() === userId.toString())
+        topic.createdBy === userId ||
+        (await prisma.topicShare.findFirst({
+          where: { topicId, userId }
+        }))
       );
       
       if (!hasAccess) {
@@ -244,29 +295,44 @@ class SearchService {
       }
     }
     
-    // Get full count of passages for this topic
-    const total = topic.passages.length;
+    // Get passages through UserPassage
+    const userPassages = await prisma.userPassage.findMany({
+      where: {
+        topics: {
+          some: { topicId }
+        }
+      },
+      include: {
+        passage: true,
+        topics: {
+          include: { topic: true }
+        }
+      },
+      orderBy: { savedAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit
+    });
+    
+    // Get full count
+    const total = await prisma.userPassage.count({
+      where: {
+        topics: {
+          some: { topicId }
+        }
+      }
+    });
     
     // Enhance passages with user data
-    const passagesWithUserData = await Promise.all(topic.passages.map(async (passage) => {
-      const userPassage = userId 
-        ? await UserPassage.findOne({ 
-            user: userId, 
-            passage: passage._id 
-          }).populate('topics')
-        : null;
-      
-      return {
-        ...passage.toObject(),
-        savedByUser: !!userPassage,
-        userTopics: userPassage ? userPassage.topics : [],
-        userNotes: userPassage ? userPassage.notes : null
-      };
+    const passagesWithUserData = userPassages.map(up => ({
+      ...up.passage,
+      savedByUser: userId === up.userId,
+      userTopics: up.topics.map(t => t.topic),
+      userNotes: up.notes
     }));
     
     return {
       topic: {
-        id: topic._id,
+        id: topic.id,
         name: topic.name,
         description: topic.description,
         createdBy: topic.createdBy,
@@ -284,20 +350,30 @@ class SearchService {
     const { page = 1, limit = 20 } = options;
     
     // Find user passages for this passage
-    const userPassages = await UserPassage.find({ passage: passageId })
-      .populate('user', 'username name profilePicture')
-      .populate('topics')
-      .sort({ savedAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit);
+    const userPassages = await prisma.userPassage.findMany({
+      where: { passageId },
+      include: {
+        user: {
+          select: { id: true, username: true, name: true, profilePicture: true }
+        },
+        topics: {
+          include: { topic: true }
+        }
+      },
+      orderBy: { savedAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit
+    });
     
-    const total = await UserPassage.countDocuments({ passage: passageId });
+    const total = await prisma.userPassage.count({
+      where: { passageId }
+    });
     
     return {
       users: userPassages.map(up => ({
         user: up.user,
         savedAt: up.savedAt,
-        topics: up.topics,
+        topics: up.topics.map(t => t.topic),
         notes: up.notes,
         isFavorite: up.isFavorite
       })),

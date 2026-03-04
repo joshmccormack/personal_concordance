@@ -1,9 +1,12 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
+const { PrismaClient } = require('@prisma/client');
 const path = require('path');
 const { errorHandler } = require('./utils/errorHandler');
+
+// Initialize Prisma Client
+const prisma = new PrismaClient();
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -22,27 +25,36 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Database connection
-let isMockMode = false;
+// Serve static files from the React app build directory if available, else serve public files
+const buildPath = path.join(__dirname, '../client/build');
+const publicPath = path.join(__dirname, '../client/public');
+const fs = require('fs');
+if (fs.existsSync(buildPath)) {
+  app.use(express.static(buildPath));
+} else if (fs.existsSync(publicPath)) {
+  app.use(express.static(publicPath));
+}
 
-// Try to connect to MongoDB with a timeout
-const connectWithTimeout = async () => {
+// Redirect test-login.html to /login
+app.get('/test-login.html', (req, res) => {
+  res.redirect('/login');
+});
+
+// Database connection test
+const testConnection = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000 // Timeout after 5 seconds
-    });
-    console.log('Connected to MongoDB');
+    await prisma.$connect();
+    console.log('Connected to PostgreSQL via Prisma');
   } catch (err) {
-    console.error('MongoDB connection error:', err.message);
-    console.log('Running in mock mode without database');
-    isMockMode = true;
+    console.error('PostgreSQL connection error:', err.message);
+    console.log('Running in degraded mode without database');
   }
 };
 
-connectWithTimeout();
+testConnection();
 
-// Export mock mode status for use in other modules
-global.isMockMode = isMockMode;
+// Make prisma available globally for controllers
+global.prisma = prisma;
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -56,6 +68,22 @@ app.use('/api/export', exportRoutes);
 
 // Error handling middleware
 app.use(errorHandler);
+
+// Handle React routing, return all requests to React app
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../client/build', 'index.html'));
+});
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  await prisma.$disconnect();
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  await prisma.$disconnect();
+  process.exit(0);
+});
 
 // Start server
 const PORT = process.env.PORT || 5000;

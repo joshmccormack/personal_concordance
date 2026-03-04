@@ -3,9 +3,10 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const FileUploadService = require('../services/fileUpload');
 const BibleParser = require('../services/bibleParser');
-const Passage = require('../models/Passage');
-const UserPassage = require('../models/UserPassage');
+const { PrismaClient } = require('@prisma/client');
 const asyncHandler = require('express-async-handler');
+
+const prisma = new PrismaClient();
 
 // Initialize upload middleware
 const upload = FileUploadService.getUploadMiddleware();
@@ -48,10 +49,12 @@ router.post('/bible', protect, upload.single('bibleFile'), asyncHandler(async (r
     const savedPassages = [];
     for (const passage of passages) {
       // Check if passage already exists
-      const existingPassage = await Passage.findOne({
-        reference: passage.reference,
-        version: passage.version,
-        language: passage.language
+      const existingPassage = await prisma.passage.findFirst({
+        where: {
+          reference: passage.reference,
+          version: passage.version,
+          language: passage.language
+        }
       });
       
       let savedPassage;
@@ -59,18 +62,30 @@ router.post('/bible', protect, upload.single('bibleFile'), asyncHandler(async (r
         savedPassage = existingPassage;
       } else {
         // Create new passage
-        savedPassage = new Passage(passage);
-        await savedPassage.save();
+        savedPassage = await prisma.passage.create({
+          data: {
+            reference: passage.reference,
+            text: passage.text,
+            version: passage.version,
+            language: passage.language,
+            book: passage.book,
+            chapter: passage.chapter,
+            verseStart: passage.verseStart,
+            verseEnd: passage.verseEnd,
+            createdBy: req.user.id
+          }
+        });
       }
       
       // Create UserPassage relationship
-      const userPassage = new UserPassage({
-        user: req.user._id,
-        passage: savedPassage._id,
-        savedAt: new Date()
+      const userPassage = await prisma.userPassage.create({
+        data: {
+          userId: req.user.id,
+          passageId: savedPassage.id,
+          savedAt: new Date()
+        }
       });
       
-      await userPassage.save();
       savedPassages.push({
         passage: savedPassage,
         userPassage
@@ -84,7 +99,7 @@ router.post('/bible', protect, upload.single('bibleFile'), asyncHandler(async (r
       message: 'Bible text uploaded and parsed successfully',
       count: savedPassages.length,
       passages: savedPassages.map(sp => ({
-        id: sp.passage._id,
+        id: sp.passage.id,
         reference: sp.passage.reference,
         text: sp.passage.text.substring(0, 100) + '...',
         version: sp.passage.version,
@@ -140,10 +155,12 @@ router.post('/bible-text', protect, asyncHandler(async (req, res) => {
   const savedPassages = [];
   for (const passage of passages) {
     // Check if passage already exists
-    const existingPassage = await Passage.findOne({
-      reference: passage.reference,
-      version: passage.version,
-      language: passage.language
+    const existingPassage = await prisma.passage.findFirst({
+      where: {
+        reference: passage.reference,
+        version: passage.version,
+        language: passage.language
+      }
     });
     
     let savedPassage;
@@ -151,18 +168,30 @@ router.post('/bible-text', protect, asyncHandler(async (req, res) => {
       savedPassage = existingPassage;
     } else {
       // Create new passage
-      savedPassage = new Passage(passage);
-      await savedPassage.save();
+      savedPassage = await prisma.passage.create({
+        data: {
+          reference: passage.reference,
+          text: passage.text,
+          version: passage.version,
+          language: passage.language,
+          book: passage.book,
+          chapter: passage.chapter,
+          verseStart: passage.verseStart,
+          verseEnd: passage.verseEnd,
+          createdBy: req.user.id
+        }
+      });
     }
     
     // Create UserPassage relationship
-    const userPassage = new UserPassage({
-      user: req.user._id,
-      passage: savedPassage._id,
-      savedAt: new Date()
+    const userPassage = await prisma.userPassage.create({
+      data: {
+        userId: req.user.id,
+        passageId: savedPassage.id,
+        savedAt: new Date()
+      }
     });
     
-    await userPassage.save();
     savedPassages.push({
       passage: savedPassage,
       userPassage
@@ -173,7 +202,7 @@ router.post('/bible-text', protect, asyncHandler(async (req, res) => {
     message: 'Bible text parsed and saved successfully',
     count: savedPassages.length,
     passages: savedPassages.map(sp => ({
-      id: sp.passage._id,
+      id: sp.passage.id,
       reference: sp.passage.reference,
       text: sp.passage.text.substring(0, 100) + '...',
       version: sp.passage.version,

@@ -1,19 +1,13 @@
 module.exports = {
-  // Database configuration
-  db: {
-    uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/personal_concordance',
-    options: {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      useCreateIndex: true,
-      useFindAndModify: false
-    }
-  },
-  
   // Server configuration
   server: {
     port: process.env.PORT || 5000,
     env: process.env.NODE_ENV || 'development'
+  },
+  
+  // Database configuration
+  database: {
+    url: process.env.DATABASE_URL
   },
   
   // JWT configuration

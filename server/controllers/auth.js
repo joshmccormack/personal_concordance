@@ -1,6 +1,9 @@
-const User = require('../models/User');
+const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
 const { generateToken } = require('../utils/jwt');
 const asyncHandler = require('express-async-handler');
+
+const prisma = new PrismaClient();
 
 // @desc    Register new user
 // @route   POST /api/auth/register
@@ -9,31 +12,43 @@ const register = asyncHandler(async (req, res) => {
   const { username, email, password, name } = req.body;
 
   // Check if user already exists
-  const userExists = await User.findOne({ $or: [{ email }, { username }] });
+  const userExists = await prisma.user.findFirst({
+    where: {
+      OR: [{ email }, { username }]
+    }
+  });
   
   if (userExists) {
     res.status(400);
     throw new Error('User already exists with this email or username');
   }
 
+  // Hash password
+  const salt = await bcrypt.genSalt(10);
+  const hashedPassword = await bcrypt.hash(password, salt);
+
   // Create user
-  const user = await User.create({
-    username,
-    email,
-    password,
-    name
+  const user = await prisma.user.create({
+    data: {
+      username,
+      email,
+      password: hashedPassword,
+      name: name || null
+    }
   });
 
   if (user) {
     // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
     
     // Send response with token
     res.status(201).json({
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
+      },
       token
     });
   } else {
@@ -49,20 +64,27 @@ const login = asyncHandler(async (req, res) => {
   const { emailOrUsername, password } = req.body;
 
   // Check for user by email or username
-  const user = await User.findOne({
-    $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
-  }).select('+password');
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: emailOrUsername },
+        { username: emailOrUsername }
+      ]
+    }
+  });
 
-  if (user && (await user.comparePassword(password))) {
+  if (user && (await bcrypt.compare(password, user.password))) {
     // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
     
     // Send response with token
     res.json({
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
+      },
       token
     });
   } else {

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 // Protect routes - require authentication
 const protect = async (req, res, next) => {
@@ -14,17 +15,40 @@ const protect = async (req, res, next) => {
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       
-      // Get user from the token
-      req.user = await User.findById(decoded.id).select('-password');
+      // Get user from the token using Prisma
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          name: true,
+          bio: true,
+          profilePicture: true,
+          createdAt: true,
+          updatedAt: true,
+          lastLogin: true,
+          isActive: true,
+          sharePassages: true,
+          shareTopics: true,
+          shareProfile: true,
+          emailNotifications: true,
+          passageSharedNotify: true,
+          topicCopiedNotify: true
+        }
+      });
       
-      if (!req.user) {
+      if (!user) {
         return res.status(401).json({ message: 'Not authorized, user not found' });
       }
       
       // Update last login time
-      req.user.lastLogin = Date.now();
-      await req.user.save();
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastLogin: new Date() }
+      });
       
+      req.user = user;
       next();
     } catch (error) {
       console.error('Token verification error:', error);
@@ -54,10 +78,14 @@ const authorize = (resourceType) => {
       
       switch (resourceType) {
         case 'passage':
-          resource = await require('../models/Passage').findById(req.params.id);
+          resource = await prisma.passage.findUnique({
+            where: { id: req.params.id }
+          });
           break;
         case 'topic':
-          resource = await require('../models/Topic').findById(req.params.id);
+          resource = await prisma.topic.findUnique({
+            where: { id: req.params.id }
+          });
           break;
         default:
           return res.status(400).json({ message: 'Invalid resource type' });
@@ -68,7 +96,7 @@ const authorize = (resourceType) => {
       }
       
       // Check if user is the owner
-      if (resource.createdBy.toString() !== req.user._id.toString()) {
+      if (resource.createdBy !== req.user.id) {
         return res.status(403).json({ message: 'Not authorized to access this resource' });
       }
       

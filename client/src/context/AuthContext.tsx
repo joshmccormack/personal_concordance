@@ -64,11 +64,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await api.login({ emailOrUsername, password });
       
       if (response.success && response.data) {
-        setUser(response.data.user);
+        // Add _id property for compatibility with existing code
+        const userData = {
+          ...response.data.user,
+          _id: response.data.user.id
+        };
+        setUser(userData);
         setToken(response.data.token);
         setIsAuthenticated(true);
         localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+        localStorage.setItem('user', JSON.stringify(userData));
       } else {
         throw new Error(response.error || 'Login failed');
       }
@@ -88,11 +93,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await api.register(userData);
       
       if (response.success && response.data) {
-        setUser(response.data.user);
+        // Add _id property for compatibility with existing code
+        const userData = {
+          ...response.data.user,
+          _id: response.data.user.id
+        };
+        setUser(userData);
         setToken(response.data.token);
         setIsAuthenticated(true);
         localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+        localStorage.setItem('user', JSON.stringify(userData));
       } else {
         throw new Error(response.error || 'Registration failed');
       }
