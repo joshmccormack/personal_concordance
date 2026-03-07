@@ -93,7 +93,10 @@ const getPassageById = asyncHandler(async (req, res) => {
   // Check visibility permissions
   if (!passage.isPublic) {
     // If passage is private, only creator can view
-    if (!req.user || req.user.id !== passage.createdBy) {
+    // Use string comparison to handle different ID formats
+    const userId = req.user ? String(req.user.id) : null;
+    const creatorId = String(passage.createdBy);
+    if (!userId || userId !== creatorId) {
       res.status(403);
       throw new Error('Not authorized to view this passage');
     }
@@ -141,7 +144,7 @@ const updatePassage = asyncHandler(async (req, res) => {
   }
 
   // Check if user is the creator
-  if (passage.createdBy !== req.user.id) {
+  if (String(passage.createdBy) !== String(req.user.id)) {
     res.status(403);
     throw new Error('Not authorized to update this passage');
   }
@@ -197,7 +200,7 @@ const deletePassage = asyncHandler(async (req, res) => {
   }
 
   // Check if user is the creator
-  if (passage.createdBy !== req.user.id) {
+  if (String(passage.createdBy) !== String(req.user.id)) {
     res.status(403);
     throw new Error('Not authorized to delete this passage');
   }
@@ -355,11 +358,83 @@ const getUsersWhoSavedPassage = asyncHandler(async (req, res) => {
   });
 });
 
+// @desc    Assign topics to a user's passage
+// @route   POST /api/passages/:id/topics
+// @access  Private
+const assignTopicsToPassage = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { topicIds } = req.body;
+
+  if (!topicIds || !Array.isArray(topicIds)) {
+    res.status(400);
+    throw new Error('Please provide an array of topicIds');
+  }
+
+  // Find the user's UserPassage record for this passage
+  const userPassage = await prisma.userPassage.findUnique({
+    where: {
+      userId_passageId: {
+        userId: req.user.id,
+        passageId: id
+      }
+    },
+    include: {
+      topics: true
+    }
+  });
+
+  if (!userPassage) {
+    res.status(404);
+    throw new Error('Passage not found in your collection');
+  }
+
+  // Get existing topic IDs
+  const existingTopicIds = userPassage.topics.map(t => t.topicId);
+  
+  // Filter out already assigned topics
+  const newTopicIds = topicIds.filter(tid => !existingTopicIds.includes(tid));
+
+  // Create new UserPassageTopic relationships
+  if (newTopicIds.length > 0) {
+    await prisma.userPassageTopic.createMany({
+      data: newTopicIds.map(topicId => ({
+        userPassageId: userPassage.id,
+        topicId: topicId
+      })),
+      skipDuplicates: true
+    });
+  }
+
+  // Return updated passage with topics
+  const updatedUserPassage = await prisma.userPassage.findUnique({
+    where: {
+      userId_passageId: {
+        userId: req.user.id,
+        passageId: id
+      }
+    },
+    include: {
+      passage: true,
+      topics: {
+        include: {
+          topic: true
+        }
+      }
+    }
+  });
+
+  res.json({
+    message: 'Topics assigned successfully',
+    userPassage: updatedUserPassage
+  });
+});
+
 module.exports = {
   createPassage,
   getPassageById,
   updatePassage,
   deletePassage,
   getPassageTopics,
-  getUsersWhoSavedPassage
+  getUsersWhoSavedPassage,
+  assignTopicsToPassage
 };

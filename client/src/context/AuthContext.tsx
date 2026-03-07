@@ -57,11 +57,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (emailOrUsername: string, password: string) => {
+    console.log('AuthContext.login called with:', { emailOrUsername, password });
     try {
       setLoading(true);
       setError(null);
       
       const response = await api.login({ emailOrUsername, password });
+      console.log('AuthContext.login response:', response);
       
       if (response.success && response.data) {
         // Add _id property for compatibility with existing code
@@ -78,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(response.error || 'Login failed');
       }
     } catch (err) {
+      console.error('AuthContext.login error:', err);
       setError(err instanceof Error ? err.message : 'Login failed');
       throw err;
     } finally {

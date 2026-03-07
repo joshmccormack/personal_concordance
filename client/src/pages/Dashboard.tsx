@@ -26,23 +26,23 @@ const Dashboard: React.FC = () => {
         // Fetch recent topics
         const topicsResponse = await api.getUserTopics(user.id, 1, 6);
         
-        if (passagesResponse.success && passagesResponse.data) {
+         if (passagesResponse.success && passagesResponse.data) {
           // Transform server response to match client expectations
           setRecentPassages({
-            results: passagesResponse.data.userPassages || [],
-            total: passagesResponse.data.userPassages?.length || 0,
-            totalPages: passagesResponse.data.totalPages || 0,
-            currentPage: passagesResponse.data.currentPage || 1
+            results: passagesResponse.data.data || passagesResponse.data.userPassages || [],
+            total: passagesResponse.data.pagination?.total || passagesResponse.data.userPassages?.length || 0,
+            totalPages: passagesResponse.data.pagination?.pages || passagesResponse.data.totalPages || 0,
+            currentPage: passagesResponse.data.pagination?.page || passagesResponse.data.currentPage || 1
           });
         }
         
-        if (topicsResponse.success && topicsResponse.data) {
+         if (topicsResponse.success && topicsResponse.data) {
           // Transform server response to match client expectations
           setRecentTopics({
-            results: topicsResponse.data.topics || [],
-            total: topicsResponse.data.topics?.length || 0,
-            totalPages: topicsResponse.data.totalPages || 0,
-            currentPage: topicsResponse.data.currentPage || 1
+            results: topicsResponse.data.data || topicsResponse.data.topics || [],
+            total: topicsResponse.data.pagination?.total || topicsResponse.data.topics?.length || 0,
+            totalPages: topicsResponse.data.pagination?.pages || topicsResponse.data.totalPages || 0,
+            currentPage: topicsResponse.data.pagination?.page || topicsResponse.data.currentPage || 1
           });
         }
         
@@ -151,12 +151,12 @@ const Dashboard: React.FC = () => {
             </div>
           ) : (
             <div className="topics-grid">
-              {recentTopics?.results.map(topic => (
-                <Link 
-                  key={topic.id} 
-                  to={`/topics/${topic.id}`} 
-                  className="topic-card"
-                >
+               {recentTopics?.results.map(topic => (
+                 <Link 
+                   key={topic.id} 
+                   to={`/topic/${topic.id}`} 
+                   className="topic-card"
+                 >
                   <div className="topic-name">{topic.name}</div>
                   {topic.description && (
                     <div className="topic-description">{topic.description.substring(0, 80)}...</div>

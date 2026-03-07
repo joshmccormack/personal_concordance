@@ -1,0 +1,241 @@
+/* Bible Upload and Passage Fetcher Styles */
+
+.bible-upload-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.bible-upload-container h2 {
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.subtitle {
+  color: #666;
+  margin-bottom: 20px;
+}
+
+.upload-form {
+  background: #f9f9f9;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: #444;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.translation-select {
+  background-color: white;
+  cursor: pointer;
+}
+
+.reference-input {
+  font-size: 16px;
+}
+
+.example-references {
+  margin-bottom: 15px;
+}
+
+.example-references .label {
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.examples-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.example-btn {
+  background: #e3f2fd;
+  border: 1px solid #90caf9;
+  padding: 5px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1976d2;
+  transition: all 0.2s;
+}
+
+.example-btn:hover {
+  background: #bbdefb;
+  border-color: #64b5f6;
+}
+
+.upload-button {
+  background: #4a90e2;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 4px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.upload-button:hover {
+  background: #357abd;
+}
+
+.upload-button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.upload-button.fetch-btn {
+  background: #4caf50;
+}
+
+.upload-button.fetch-btn:hover {
+  background: #45a049;
+}
+
+.upload-button.save-btn {
+  background: #ff9800;
+  margin-top: 15px;
+}
+
+.upload-button.save-btn:hover {
+  background: #f57c00;
+}
+
+.upload-message {
+  padding: 10px;
+  border-radius: 4px;
+  margin-top: 15px;
+}
+
+.upload-message.error {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ef9a9a;
+}
+
+.upload-message.success {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #a5d6a7;
+}
+
+/* Passage Result Styles */
+.passage-result {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.passage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.passage-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 20px;
+}
+
+.translation-badge {
+  background: #e3f2fd;
+  color: #1976d2;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.passage-text {
+  line-height: 1.8;
+  color: #444;
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+
+/* Instructions */
+.upload-instructions {
+  background: #f5f5f5;
+  padding: 20px;
+  border-radius: 8px;
+  margin-top: 20px;
+}
+
+.upload-instructions h3 {
+  margin-top: 0;
+  color: #333;
+}
+
+.upload-instructions ul {
+  padding-left: 20px;
+}
+
+.upload-instructions li {
+  margin-bottom: 8px;
+  color: #555;
+}
+
+.upload-instructions pre {
+  background: #fff;
+  padding: 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  border: 1px solid #ddd;
+}
+
+/* Alternative Option */
+.alternative-option {
+  text-align: center;
+  margin-top: 30px;
+  padding: 20px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+
+.alternative-option p {
+  margin-bottom: 10px;
+  color: #666;
+}
+
+.link-btn {
+  display: inline-block;
+  color: #4a90e2;
+  text-decoration: none;
+  padding: 8px 16px;
+  border: 1px solid #4a90e2;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.link-btn:hover {
+  background: #4a90e2;
+  color: white;
+}

@@ -3,19 +3,58 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Login: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('josh@interactiveqa.com');
+  const [password, setPassword] = useState('password123');
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('1. handleSubmit called');
+    console.log('2. Form values:', { email, password });
+    
     try {
-      await login(email, password);
+      console.log('3. Calling login()');
+      const result = await login(email, password);
+      console.log('4. login() result:', result);
+      
+      console.log('5. Getting localStorage:', {
+        token: localStorage.getItem('token'),
+        user: localStorage.getItem('user')
+      });
+      
+      console.log('6. Getting state:', {
+        isAuthenticated: !!localStorage.getItem('token'),
+        token: localStorage.getItem('token') ? localStorage.getItem('token')!.substring(0, 20) + '...' : null
+      });
+      
+      // Redirect to dashboard after successful login
       navigate('/dashboard');
     } catch (err) {
-      setError('Invalid email or password');
+      console.error('ERROR in handleSubmit:', err);
+      setError('Login failed: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  const handleDirectApiCall = async () => {
+    console.log('DIRECT API CALL');
+    try {
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          emailOrUsername: email,
+          password: password
+        })
+      });
+      console.log('RESPONSE STATUS:', response.status);
+      const data = await response.json();
+      console.log('RESPONSE DATA:', data);
+    } catch (err) {
+      console.error('FETCH ERROR:', err);
     }
   };
 
@@ -56,9 +95,17 @@ const Login: React.FC = () => {
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700"
+          className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 mb-2"
         >
           Login
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDirectApiCall}
+          className="w-full bg-green-600 text-white py-2 px-4 rounded-lg"
+        >
+          Direct API Call (Debug)
         </button>
 
         <div className="mt-4 text-center">

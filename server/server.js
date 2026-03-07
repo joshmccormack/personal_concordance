@@ -17,6 +17,7 @@ const searchRoutes = require('./routes/search');
 const uploadRoutes = require('./routes/uploads');
 const userTopicRoutes = require('./routes/userTopics');
 const exportRoutes = require('./routes/exportRoutes');
+const bibleApiRoutes = require('./routes/bibleApi');
 
 const app = express();
 
@@ -63,8 +64,9 @@ app.use('/api/passages', passageRoutes);
 app.use('/api/topics', topicRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/uploads', uploadRoutes);
-app.use('/api', userTopicRoutes);
+app.use('/api/user-topics', userTopicRoutes);
 app.use('/api/export', exportRoutes);
+app.use('/api/bible', bibleApiRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

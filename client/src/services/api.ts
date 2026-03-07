@@ -60,8 +60,10 @@ class ApiService {
   }
   
   async login(credentials: { emailOrUsername: string; password: string }): Promise<ApiResponse<{ user: User; token: string }>> {
+    console.log('DEBUG api.login called with:', credentials);
     try {
       const response = await this.api.post('/auth/login', credentials);
+      console.log('DEBUG api.login response:', response);
       
       // Store token and user data
       if (response.data.token) {
@@ -71,6 +73,7 @@ class ApiService {
       
       return { success: true, data: response.data };
     } catch (error) {
+      console.error('DEBUG api.login error:', error);
       return this.handleError(error);
     }
   }
@@ -155,16 +158,18 @@ class ApiService {
     }
   }
   
-  async getUserTopics(userId: string, page = 1, limit = 20): Promise<ApiResponse<any>> {
-    try {
-      const response = await this.api.get(`/users/${userId}/topics`, {
-        params: { page, limit }
-      });
-      return { success: true, data: response.data };
-    } catch (error) {
-      return this.handleError(error);
-    }
-  }
+   async getUserTopics(userId: string, page = 1, limit = 20): Promise<ApiResponse<any>> {
+     try {
+       // If userId is empty string, get current user's topics without specifying userId in URL
+       const url = userId ? `/users/${userId}/topics` : '/users/me/topics';
+       const response = await this.api.get(url, {
+         params: { page, limit }
+       });
+       return { success: true, data: response.data };
+     } catch (error) {
+       return this.handleError(error);
+     }
+   }
   
   // Passage methods
   async createPassage(passageData: Omit<Passage, '_id' | 'createdBy' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<Passage>> {
@@ -233,6 +238,15 @@ class ApiService {
   async getPassageTopics(passageId: string): Promise<ApiResponse<SearchResults<Topic>>> {
     try {
       const response = await this.api.get(`/passages/${passageId}/topics`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async assignTopicsToPassage(passageId: string, topicIds: string[]): Promise<ApiResponse<any>> {
+    try {
+      const response = await this.api.post(`/passages/${passageId}/topics`, { topicIds });
       return { success: true, data: response.data };
     } catch (error) {
       return this.handleError(error);
@@ -378,6 +392,66 @@ class ApiService {
     }
   }
   
+  // Bible API methods
+  async getBibleTranslations(): Promise<ApiResponse<{ translations: any[] }>> {
+    try {
+      const response = await this.api.get('/bible/translations');
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async fetchBiblePassage(reference: string, translation = 'KJV'): Promise<ApiResponse<{ passage: any }>> {
+    try {
+      const response = await this.api.get('/bible/passage', {
+        params: { reference, translation }
+      });
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async fetchBibleChapter(book: string, chapter: number, translation = 'KJV'): Promise<ApiResponse<{ chapter: any }>> {
+    try {
+      const response = await this.api.get('/bible/chapter', {
+        params: { book, chapter, translation }
+      });
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async saveBiblePassage(reference: string, translation = 'KJV', notes?: string, topics?: string[]): Promise<ApiResponse<any>> {
+    try {
+      const response = await this.api.post('/bible/save-passage', {
+        reference,
+        translation,
+        notes,
+        topics
+      });
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async saveBibleChapter(book: string, chapter: number, translation = 'KJV', topics?: string[]): Promise<ApiResponse<any>> {
+    try {
+      const response = await this.api.post('/bible/save-chapter', {
+        book,
+        chapter,
+        translation,
+        topics
+      });
+      return { success: true, data: response.data };
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
   // Upload methods
   async uploadBibleFile(file: File, version: string, language: string): Promise<ApiResponse<UploadResponse>> {
     try {

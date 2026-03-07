@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,53 +8,51 @@ datasource db {
 }
 
 model User {
-  id                  String    @id @default(uuid())
-  username            String    @unique @db.VarChar(50)
-  email               String    @unique @db.VarChar(255)
-  password            String    @db.VarChar(255)
-  name                String?   @db.VarChar(100)
+  id                  String         @id @default(uuid())
+  username            String         @unique @db.VarChar(50)
+  email               String         @unique @db.VarChar(255)
+  password            String         @db.VarChar(255)
+  name                String?        @db.VarChar(100)
   bio                 String?
-  profilePicture      String    @default("default-profile.png") @map("profile_picture") @db.VarChar(255)
-  createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
-  lastLogin           DateTime? @map("last_login")
-  isActive            Boolean   @default(true) @map("is_active")
-  sharePassages       Boolean   @default(true) @map("share_passages")
-  shareTopics         Boolean   @default(true) @map("share_topics")
-  shareProfile        Boolean   @default(true) @map("share_profile")
-  emailNotifications  Boolean   @default(true) @map("email_notifications")
-  passageSharedNotify Boolean   @default(true) @map("passage_shared_notify")
-  topicCopiedNotify   Boolean   @default(true) @map("topic_copied_notify")
-
-  passages      Passage[]
-  topics        Topic[]
-  userPassages  UserPassage[]
-  userTopics    UserTopic[]
-  notifications Notification[]
-  topicShares   TopicShare[]
+  profilePicture      String         @default("default-profile.png") @map("profile_picture") @db.VarChar(255)
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  lastLogin           DateTime?      @map("last_login")
+  isActive            Boolean        @default(true) @map("is_active")
+  sharePassages       Boolean        @default(true) @map("share_passages")
+  shareTopics         Boolean        @default(true) @map("share_topics")
+  shareProfile        Boolean        @default(true) @map("share_profile")
+  emailNotifications  Boolean        @default(true) @map("email_notifications")
+  passageSharedNotify Boolean        @default(true) @map("passage_shared_notify")
+  topicCopiedNotify   Boolean        @default(true) @map("topic_copied_notify")
+  notifications       Notification[]
+  passages            Passage[]
+  topicShares         TopicShare[]
+  topics              Topic[]
+  userPassages        UserPassage[]
+  userTopics          UserTopic[]
 
   @@map("users")
 }
 
 model Passage {
-  id         String   @id @default(uuid())
-  reference  String   @db.VarChar(255)
-  text       String
-  version    String   @default("ESV") @db.VarChar(10)
-  language   String   @default("en") @db.VarChar(5)
-  book       String   @db.VarChar(50)
-  chapter    Int
-  verseStart Int      @map("verse_start")
-  verseEnd   Int?     @map("verse_end")
-  createdBy  String   @map("created_by")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-  isPublic   Boolean  @default(true) @map("is_public")
-  notes      String?
-
-  user         User               @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  id           String             @id @default(uuid())
+  reference    String             @db.VarChar(255)
+  text         String
+  version      String             @default("ESV") @db.VarChar(10)
+  language     String             @default("en") @db.VarChar(5)
+  book         String             @db.VarChar(50)
+  chapter      Int
+  verseStart   Int                @map("verse_start")
+  verseEnd     Int?               @map("verse_end")
+  createdBy    String             @map("created_by")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+  isPublic     Boolean            @default(true) @map("is_public")
+  notes        String?
   highlights   PassageHighlight[]
   tags         PassageTag[]
+  user         User               @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   topics       TopicPassage[]
   userPassages UserPassage[]
 
@@ -72,46 +67,43 @@ model PassageHighlight {
   text      String?
   color     String   @default("yellow") @db.VarChar(20)
   createdAt DateTime @default(now()) @map("created_at")
-
-  passage Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  passage   Passage  @relation(fields: [passageId], references: [id], onDelete: Cascade)
 
   @@map("passage_highlights")
 }
 
 model PassageTag {
-  id        String @id @default(uuid())
-  passageId String @map("passage_id")
-  tag       String @db.VarChar(100)
-
-  passage Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  id        String  @id @default(uuid())
+  passageId String  @map("passage_id")
+  tag       String  @db.VarChar(100)
+  passage   Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
 
   @@unique([passageId, tag])
   @@map("passage_tags")
 }
 
 model Topic {
-  id               String    @id @default(uuid())
-  name             String    @db.VarChar(100)
-  description      String?
-  createdBy        String    @map("created_by")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
-  isPublic         Boolean   @default(true) @map("is_public")
-  parentTopicId    String?   @map("parent_topic_id")
-  color            String    @default("#4285F4") @db.VarChar(7)
-  icon             String    @default("tag") @db.VarChar(50)
-  originalUserId   String?   @map("original_user_id")
-  copiedFromUserId String?   @map("copied_from_user_id")
-  attributionNotes String?   @map("attribution_notes")
-  copiedAt         DateTime? @map("copied_at")
-
-  user              User               @relation(fields: [createdBy], references: [id], onDelete: Cascade)
-  parentTopic       Topic?             @relation("TopicHierarchy", fields: [parentTopicId], references: [id], onDelete: SetNull)
-  childTopics       Topic[]            @relation("TopicHierarchy")
+  id                String             @id @default(uuid())
+  name              String             @db.VarChar(100)
+  description       String?
+  createdBy         String             @map("created_by")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  isPublic          Boolean            @default(true) @map("is_public")
+  parentTopicId     String?            @map("parent_topic_id")
+  color             String             @default("#4285F4") @db.VarChar(7)
+  icon              String             @default("tag") @db.VarChar(50)
+  originalUserId    String?            @map("original_user_id")
+  copiedFromUserId  String?            @map("copied_from_user_id")
+  attributionNotes  String?            @map("attribution_notes")
+  copiedAt          DateTime?          @map("copied_at")
   passages          TopicPassage[]
-  userTopics        UserTopic[]
   sharedWith        TopicShare[]
+  user              User               @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  parentTopic       Topic?             @relation("TopicHierarchy", fields: [parentTopicId], references: [id])
+  childTopics       Topic[]            @relation("TopicHierarchy")
   userPassageTopics UserPassageTopic[] @relation("UserPassageTopicToTopic")
+  userTopics        UserTopic[]
 
   @@index([name])
   @@index([createdBy])
@@ -119,11 +111,10 @@ model Topic {
 }
 
 model TopicPassage {
-  topicId   String @map("topic_id")
-  passageId String @map("passage_id")
-
-  topic   Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  passage Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  topicId   String  @map("topic_id")
+  passageId String  @map("passage_id")
+  passage   Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
 
   @@id([topicId, passageId])
   @@map("topic_passages")
@@ -135,62 +126,57 @@ model TopicShare {
   userId     String   @map("user_id")
   permission String   @default("view") @db.VarChar(10)
   addedAt    DateTime @default(now()) @map("added_at")
-
-  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic      Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([topicId, userId])
   @@map("topic_shares")
 }
 
 model UserPassage {
-  id         String   @id @default(uuid())
-  userId     String   @map("user_id")
-  passageId  String   @map("passage_id")
-  savedAt    DateTime @default(now()) @map("saved_at")
+  id         String                 @id @default(uuid())
+  userId     String                 @map("user_id")
+  passageId  String                 @map("passage_id")
+  savedAt    DateTime               @default(now()) @map("saved_at")
   notes      String?
-  isFavorite Boolean  @default(false) @map("is_favorite")
-  privacy    String   @default("public") @db.VarChar(10)
-
-  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  passage    Passage                @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  isFavorite Boolean                @default(false) @map("is_favorite")
+  privacy    String                 @default("public") @db.VarChar(10)
   highlights UserPassageHighlight[]
   tags       UserPassageTag[]
   topics     UserPassageTopic[]
+  passage    Passage                @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, passageId])
   @@map("user_passages")
 }
 
 model UserPassageHighlight {
-  id            String   @id @default(uuid())
-  userPassageId String   @map("user_passage_id")
+  id            String      @id @default(uuid())
+  userPassageId String      @map("user_passage_id")
   text          String?
-  color         String   @default("yellow") @db.VarChar(20)
-  createdAt     DateTime @default(now()) @map("created_at")
-
-  userPassage UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
+  color         String      @default("yellow") @db.VarChar(20)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  userPassage   UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
 
   @@map("user_passage_highlights")
 }
 
 model UserPassageTag {
-  id            String @id @default(uuid())
-  userPassageId String @map("user_passage_id")
-  tag           String @db.VarChar(100)
-
-  userPassage UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
+  id            String      @id @default(uuid())
+  userPassageId String      @map("user_passage_id")
+  tag           String      @db.VarChar(100)
+  userPassage   UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
 
   @@unique([userPassageId, tag])
   @@map("user_passage_tags")
 }
 
 model UserPassageTopic {
-  userPassageId String @map("user_passage_id")
-  topicId       String @map("topic_id")
-
-  userPassage UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
-  topic       Topic       @relation(fields: [topicId], references: [id], onDelete: Cascade, name: "UserPassageTopicToTopic")
+  userPassageId String      @map("user_passage_id")
+  topicId       String      @map("topic_id")
+  topic         Topic       @relation("UserPassageTopicToTopic", fields: [topicId], references: [id], onDelete: Cascade)
+  userPassage   UserPassage @relation(fields: [userPassageId], references: [id], onDelete: Cascade)
 
   @@id([userPassageId, topicId])
   @@map("user_passage_topics")
@@ -204,9 +190,8 @@ model UserTopic {
   isShared  Boolean  @default(false) @map("is_shared")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, topicId])
   @@map("user_topics")
@@ -224,8 +209,7 @@ model Notification {
   senderId          String?  @map("sender_id")
   createdAt         DateTime @default(now()) @map("created_at")
   link              String?  @db.VarChar(255)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")

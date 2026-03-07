@@ -70,6 +70,55 @@ const admin = (req, res, next) => {
   }
 };
 
+// Optional authentication - sets req.user if token is valid, but doesn't require it
+const optionalAuth = async (req, res, next) => {
+  // Check for token in headers
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    try {
+      // Get token from header
+      const token = req.headers.authorization.split(' ')[1];
+      
+      // Verify token
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      
+      // Get user from the token using Prisma
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          name: true,
+          bio: true,
+          profilePicture: true,
+          createdAt: true,
+          updatedAt: true,
+          lastLogin: true,
+          isActive: true,
+          sharePassages: true,
+          shareTopics: true,
+          shareProfile: true,
+          emailNotifications: true,
+          passageSharedNotify: true,
+          topicCopiedNotify: true
+        }
+      });
+      
+      if (user) {
+        req.user = user;
+      }
+      
+      next();
+    } catch (error) {
+      // Token invalid, but we don't fail - just continue without user
+      next();
+    }
+  } else {
+    // No token, continue without user
+    next();
+  }
+};
+
 // Check if user owns the resource
 const authorize = (resourceType) => {
   return async (req, res, next) => {
@@ -96,7 +145,7 @@ const authorize = (resourceType) => {
       }
       
       // Check if user is the owner
-      if (resource.createdBy !== req.user.id) {
+      if (String(resource.createdBy) !== String(req.user.id)) {
         return res.status(403).json({ message: 'Not authorized to access this resource' });
       }
       
@@ -111,5 +160,6 @@ const authorize = (resourceType) => {
 module.exports = {
   protect,
   admin,
-  authorize
+  authorize,
+  optionalAuth
 };

@@ -6,12 +6,14 @@ const getUserTopics = async (req, res, next) => {
   try {
     const { userId } = req.params;
     const { page = 1, limit = 10, search = '' } = req.query;
+    console.log('DEBUG getUserTopics - userId:', userId, 'page:', page, 'limit:', limit);
 
     // Validate user exists
     const user = await prisma.user.findUnique({
       where: { id: userId }
     });
     if (!user) {
+      console.log('DEBUG getUserTopics - user not found:', userId);
       return res.status(404).json({ message: 'User not found' });
     }
 
@@ -50,6 +52,9 @@ const getUserTopics = async (req, res, next) => {
       ...includeSearch
     });
 
+    console.log('DEBUG getUserTopics - returning userTopics count:', userTopics.length);
+    console.log('DEBUG getUserTopics - first topic (if any):', userTopics[0]);
+    
     res.status(200).json({
       success: true,
       data: userTopics,
@@ -61,6 +66,7 @@ const getUserTopics = async (req, res, next) => {
       }
     });
   } catch (error) {
+    console.error('DEBUG getUserTopics - error:', error);
     res.status(500).json({ message: error.message });
   }
 };

@@ -184,14 +184,21 @@ const getUserPassages = asyncHandler(async (req, res) => {
 const getUserTopics = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
   
+  console.log('DEBUG getUserTopics params:', req.params);
+  console.log('DEBUG getUserTopics user from req:', req.user?.id);
+  
+  const userId = req.params.userId || req.params.id;
+  
   const user = await prisma.user.findUnique({
-    where: { id: req.params.id }
+    where: { id: userId }
   });
   
   if (!user) {
     res.status(404);
     throw new Error('User not found');
   }
+  
+  console.log('DEBUG getUserTopics found user:', user);
   
   // Check privacy settings
   if (!user.shareTopics && user.id !== req.user?.id) {

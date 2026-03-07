@@ -26,11 +26,17 @@ const topicController = {
   async createTopic(req, res) {
     try {
       const { name, description, color } = req.body;
+      console.log('DEBUG server createTopic - received data:', { name, description, color });
+      console.log('DEBUG server createTopic - user:', req.user?.id);
       
       const existingTopic = await prisma.topic.findFirst({
-        where: { name }
+        where: { 
+          name,
+          createdBy: req.user.id
+        }
       });
       if (existingTopic) {
+        console.log('DEBUG server createTopic - topic already exists:', existingTopic);
         return res.status(400).json({ error: 'Topic with this name already exists' });
       }
       
@@ -48,8 +54,22 @@ const topicController = {
         }
       });
       
+      // Create userTopic entry to associate the topic with the user
+      const userTopic = await prisma.userTopic.create({
+        data: {
+          userId: req.user.id,
+          topicId: newTopic.id,
+          isShared: false,
+          isPublic: false
+        }
+      });
+      
+      console.log('DEBUG server createTopic - created userTopic:', userTopic);
+      
+      console.log('DEBUG server createTopic - created topic:', newTopic);
       res.status(201).json(newTopic);
     } catch (error) {
+      console.error('DEBUG server createTopic - error:', error);
       errorHandler.handleError(res, error, 'Failed to create topic');
     }
   },
@@ -89,7 +109,7 @@ const topicController = {
       }
       
       // Check if user has permission to update
-      if (topic.createdBy !== req.user.id && req.user.role !== 'admin') {
+      if (String(topic.createdBy) !== String(req.user.id) && req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized to update this topic' });
       }
       
@@ -124,7 +144,7 @@ const topicController = {
       }
       
       // Check if user has permission to delete
-      if (topic.createdBy !== req.user.id && req.user.role !== 'admin') {
+      if (String(topic.createdBy) !== String(req.user.id) && req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized to delete this topic' });
       }
       

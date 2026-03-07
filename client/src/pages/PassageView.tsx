@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import PassageHighlight from '../components/PassageHighlight';
 import { Passage, Topic } from '../types/index';
+import TopicPicker from '../components/TopicPicker';
+import './PassageView.css';
 
 const PassageView: React.FC = () => {
   const { passageId } = useParams<{ passageId: string }>();
@@ -15,31 +16,39 @@ const PassageView: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [highlightColor, setHighlightColor] = useState('yellow');
   const [isFavorite, setIsFavorite] = useState(false);
-  const [topics, setTopics] = useState<Topic[]>([]);
-  const [selectedTopic, setSelectedTopic] = useState('');
+  const [assignedTopics, setAssignedTopics] = useState<Topic[]>([]);
+  const [showTopicPicker, setShowTopicPicker] = useState(false);
+  const [savingTopics, setSavingTopics] = useState(false);
 
   useEffect(() => {
     const fetchPassage = async () => {
       try {
         setLoading(true);
+        console.log('Fetching passage:', passageId);
         const response = await api.getPassage(passageId || '');
+        console.log('Passage response:', response);
+        
         if (response.success && response.data) {
+          console.log('Passage data:', response.data);
           setPassage(response.data);
           setNotes(response.data.notes || '');
           setHighlightColor(response.data.highlightColor || 'yellow');
           setIsFavorite(response.data.isFavorite || false);
-         
-          // Fetch user's topics
-          if (user?.id) {
-            const topicsResponse = await api.getUserTopics(user.id);
-            if (topicsResponse.success && topicsResponse.data) {
-              setTopics(topicsResponse.data.results || []);
-            }
+          
+          // Load assigned topics if available
+          const passageData = response.data as any;
+          if (passageData.userTopics && Array.isArray(passageData.userTopics)) {
+            setAssignedTopics(passageData.userTopics);
+          } else if (passageData.topics && Array.isArray(passageData.topics)) {
+            setAssignedTopics(passageData.topics);
           }
+        } else {
+          console.error('Failed to load passage:', response.error);
+          setError(response.error || 'Failed to load passage');
         }
-      } catch (err) {
-        setError('Failed to load passage');
+      } catch (err: any) {
         console.error('Error fetching passage:', err);
+        setError(err.message || 'Failed to load passage');
       } finally {
         setLoading(false);
       }
@@ -48,15 +57,17 @@ const PassageView: React.FC = () => {
     if (passageId) {
       fetchPassage();
     }
-  }, [passageId, user?.id]);
+  }, [passageId]);
 
   const handleSave = async () => {
     try {
+      // Update passage details
       await api.updateUserPassage(passageId || '', {
         notes,
         highlightColor,
         isFavorite
       });
+      
       alert('Passage updated successfully!');
     } catch (err) {
       console.error('Error saving passage:', err);
@@ -76,9 +87,71 @@ const PassageView: React.FC = () => {
     }
   };
 
-  if (loading) return <div className="loading">Loading passage...</div>;
-  if (error) return <div className="error">Error: {error}</div>;
-  if (!passage) return <div className="error">Passage not found</div>;
+  const handleAddTopics = async (topicIds: string[]) => {
+    if (!passageId || topicIds.length === 0) return;
+    
+    setSavingTopics(true);
+    try {
+      // Assign topics to the passage
+      const response = await api.assignTopicsToPassage(passageId, topicIds);
+      
+      if (response.success && response.data) {
+        // Update local state with new topics
+        const userPassageData = response.data.userPassage;
+        if (userPassageData && userPassageData.topics) {
+          const newTopics = userPassageData.topics.map((t: any) => t.topic);
+          setAssignedTopics(newTopics);
+        }
+      }
+    } catch (err) {
+      console.error('Error adding topics:', err);
+      alert('Failed to add topics to passage');
+    } finally {
+      setSavingTopics(false);
+    }
+  };
+
+  const handleRemoveTopic = async (topicId: string) => {
+    // For now, just update local state
+    // A full implementation would require a DELETE endpoint
+    setAssignedTopics(prev => prev.filter(t => (t._id || t.id) !== topicId));
+  };
+
+  if (loading) return (
+    <div className="passage-view-container">
+      <div className="loading-state">
+        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>📖</div>
+        Loading passage...
+      </div>
+    </div>
+  );
+  
+  if (error) return (
+    <div className="passage-view-container">
+      <div className="error-state">
+        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚠️</div>
+        <h3>Error Loading Passage</h3>
+        <p>{error}</p>
+        <button 
+          onClick={() => window.location.reload()} 
+          className="btn btn-primary"
+          style={{ marginTop: '1rem' }}
+        >
+          Try Again
+        </button>
+      </div>
+    </div>
+  );
+  
+  if (!passage) return (
+    <div className="passage-view-container">
+      <div className="error-state">
+        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>🔍</div>
+        <h3>Passage Not Found</h3>
+        <p>The passage you're looking for doesn't exist or has been deleted.</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="passage-view-container">
@@ -95,12 +168,9 @@ const PassageView: React.FC = () => {
       </div>
 
       <div className="passage-content">
-        <PassageHighlight
-          passage={passage}
-          onHighlightSave={(text, color) => {
-            setHighlightColor(color);
-          }}
-        />
+        <div className="passage-text-display">
+          {passage.text}
+        </div>
       </div>
 
       <div className="passage-meta">
@@ -113,6 +183,7 @@ const PassageView: React.FC = () => {
       <div className="passage-notes">
         <h3>Notes</h3>
         <textarea
+          className="notes-textarea"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Add your notes about this passage..."
@@ -120,22 +191,56 @@ const PassageView: React.FC = () => {
       </div>
 
       <div className="passage-topics">
-        <h3>Assign to Topic</h3>
-        <select 
-          value={selectedTopic}
-          onChange={(e) => setSelectedTopic(e.target.value)}
+        <h3>Categories</h3>
+        
+        {/* Currently assigned topics */}
+        {assignedTopics.length > 0 && (
+          <div className="assigned-topics">
+            <span className="topics-label">Assigned:</span>
+            <div className="topic-tags">
+              {assignedTopics.map(topic => (
+                <span 
+                  key={topic._id || topic.id} 
+                  className="topic-tag"
+                  style={{ backgroundColor: topic.color || '#4285F4' }}
+                >
+                  {topic.name}
+                  <button 
+                    className="remove-topic-btn"
+                    onClick={() => handleRemoveTopic(topic._id || topic.id || '')}
+                    title="Remove topic"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        
+        {/* Add topics button */}
+        <button 
+          className="btn btn-secondary"
+          onClick={() => setShowTopicPicker(true)}
+          disabled={savingTopics}
+          style={{ marginTop: '1rem' }}
         >
-          <option value="">Select a topic</option>
-          {topics.map(topic => (
-            <option key={topic._id} value={topic._id}>{topic.name}</option>
-          ))}
-        </select>
+          {savingTopics ? 'Saving...' : '+ Add to Categories'}
+        </button>
       </div>
 
-      <div className="passage-actions">
-        <button onClick={handleSave} className="save-button">Save Changes</button>
+      <div className="passage-actions-bar">
         <button onClick={handleDelete} className="delete-button">Delete Passage</button>
+        <button onClick={handleSave} className="save-button">Save Changes</button>
       </div>
+
+      {/* Topic Picker Modal */}
+      <TopicPicker
+        isOpen={showTopicPicker}
+        onClose={() => setShowTopicPicker(false)}
+        onSave={handleAddTopics}
+        passageReference={passage.reference}
+      />
     </div>
   );
 };
